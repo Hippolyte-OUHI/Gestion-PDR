@@ -1,0 +1,2312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HIPPO Consulting — Gestion des pièces de rechange</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#182420">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PDR HIPPO">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --bg:#EAEEEC;
+  --surface:#FFFFFF;
+  --surface-2:#F4F6F4;
+  --ink:#182420;
+  --ink-soft:#57655D;
+  --ink-faint:#8A968E;
+  --line:#D7DED8;
+  --line-strong:#BEC8C0;
+  --accent:#D98E2B;
+  --accent-ink:#6B4712;
+  --accent-bg:#FBEAD1;
+  --ok:#2F7A54;
+  --ok-bg:#E1F0E6;
+  --warn:#C97A1D;
+  --warn-bg:#FCEBD1;
+  --danger:#B23A2E;
+  --danger-bg:#F8E4E1;
+  --entree:#25707A;
+  --entree-bg:#DEEEF0;
+  --sortie:#B2582E;
+  --sortie-bg:#F7E7DC;
+  --radius:10px;
+  --shadow: 0 1px 2px rgba(24,36,32,0.06), 0 1px 1px rgba(24,36,32,0.04);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.app{max-width:1180px;margin:0 auto;padding:0 20px 60px;}
+
+/* HEADER */
+.hdr{
+  padding:28px 0 0;
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  flex-wrap:wrap;
+  gap:16px;
+  border-bottom:2px solid var(--ink);
+  margin-bottom:0;
+}
+.hdr-left{display:flex; align-items:center; gap:14px;}
+.hdr-logo{
+  height:52px;width:52px;
+  object-fit:contain;
+  flex-shrink:0;
+  border-radius:8px;
+  background:#fff;
+}
+.hdr-title{
+  font-family:'Oswald',sans-serif;
+  font-weight:600;
+  font-size:24px;
+  letter-spacing:0.2px;
+  margin:0;
+  text-transform:uppercase;
+}
+.hdr-sub{
+  margin:2px 0 0;
+  font-size:12.5px;
+  color:var(--ink-soft);
+  letter-spacing:0.3px;
+}
+.hdr-right{display:flex; gap:10px; align-items:center; padding-bottom:6px;}
+.badge-campagne{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11.5px;
+  color:var(--accent-ink);
+  background:var(--accent-bg);
+  border:1px solid var(--accent);
+  padding:5px 10px;
+  border-radius:20px;
+  letter-spacing:0.3px;
+}
+
+/* NAV */
+.nav{
+  display:flex;
+  flex-wrap:wrap;
+  gap:2px;
+  margin:0;
+  background:var(--ink);
+  padding:0 2px;
+}
+.nav button{
+  font-family:'Oswald',sans-serif;
+  font-weight:500;
+  font-size:13px;
+  letter-spacing:0.6px;
+  text-transform:uppercase;
+  background:transparent;
+  color:#B9C3BC;
+  border:none;
+  padding:12px 20px;
+  cursor:pointer;
+  border-bottom:3px solid transparent;
+  transition:background 0.15s, color 0.15s;
+}
+.nav button:hover{background:rgba(255,255,255,0.06); color:#fff;}
+.nav button.active{color:var(--accent); border-bottom-color:var(--accent); background:rgba(217,142,43,0.08);}
+
+/* PERIOD TABS (index-card style) */
+.period-strip{
+  display:flex;
+  gap:0;
+  padding:14px 0 0;
+  overflow-x:auto;
+  scrollbar-width:thin;
+}
+.period-tab{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  padding:7px 14px 6px;
+  background:var(--surface-2);
+  border:1px solid var(--line-strong);
+  border-bottom:none;
+  color:var(--ink-soft);
+  cursor:pointer;
+  white-space:nowrap;
+  border-radius:6px 6px 0 0;
+  margin-right:-1px;
+  position:relative;
+  top:1px;
+}
+.period-tab.active{
+  background:var(--surface);
+  color:var(--ink);
+  font-weight:500;
+  border-color:var(--line-strong);
+  border-bottom:1px solid var(--surface);
+  z-index:2;
+}
+.period-panel{
+  background:var(--surface);
+  border:1px solid var(--line-strong);
+  border-radius:0 8px 8px 8px;
+  padding:24px;
+  margin-bottom:24px;
+}
+
+/* SECTION visibility */
+.view{display:none;}
+.view.active{display:block;}
+
+/* KPI GRID */
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:14px;
+  margin-bottom:24px;
+}
+.kpi{
+  background:var(--surface-2);
+  border-radius:var(--radius);
+  padding:16px 18px;
+  border-left:3px solid var(--ink);
+}
+.kpi.k-danger{border-left-color:var(--danger);}
+.kpi.k-warn{border-left-color:var(--warn);}
+.kpi.k-ok{border-left-color:var(--ok);}
+.kpi.k-accent{border-left-color:var(--accent);}
+.kpi-label{
+  font-size:11.5px;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  color:var(--ink-soft);
+  margin:0 0 6px;
+}
+.kpi-value{
+  font-family:'Oswald',sans-serif;
+  font-size:26px;
+  font-weight:600;
+  margin:0;
+}
+.kpi-value .unit{font-size:13px; font-weight:400; color:var(--ink-soft); margin-left:4px;}
+
+/* CARD */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:20px 22px;
+  margin-bottom:20px;
+}
+.card h3{
+  font-family:'Oswald',sans-serif;
+  font-size:15px;
+  font-weight:500;
+  text-transform:uppercase;
+  letter-spacing:0.4px;
+  margin:0 0 16px;
+  color:var(--ink);
+}
+.card-row{display:flex; gap:20px; flex-wrap:wrap;}
+.card-col{flex:1; min-width:280px;}
+
+/* TABLE */
+table{width:100%; border-collapse:collapse; font-size:13px;}
+th{
+  text-align:left;
+  font-size:11px;
+  text-transform:uppercase;
+  letter-spacing:0.4px;
+  color:var(--ink-soft);
+  font-weight:600;
+  padding:8px 10px;
+  border-bottom:2px solid var(--line-strong);
+  white-space:nowrap;
+}
+td{
+  padding:9px 10px;
+  border-bottom:1px solid var(--line);
+  vertical-align:middle;
+}
+tr:hover td{background:var(--surface-2);}
+td.num, th.num{text-align:right; font-family:'IBM Plex Mono',monospace;}
+.fam-tag{color:var(--ink-soft); font-size:11.5px;}
+
+/* STATUS BADGES */
+.badge{
+  display:inline-block;
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:0.3px;
+  padding:3px 9px;
+  border-radius:20px;
+  text-transform:uppercase;
+}
+.badge-rupture{background:var(--danger-bg); color:var(--danger);}
+.badge-critique{background:var(--warn-bg); color:var(--warn);}
+.badge-ok{background:var(--ok-bg); color:var(--ok);}
+.badge-entree{background:var(--entree-bg); color:var(--entree);}
+.badge-sortie{background:var(--sortie-bg); color:var(--sortie);}
+
+/* FORM ELEMENTS */
+label{display:block; font-size:12px; color:var(--ink-soft); margin-bottom:4px; font-weight:500;}
+input,select,textarea{
+  width:100%;
+  font-family:'Inter',sans-serif;
+  font-size:13.5px;
+  padding:9px 10px;
+  border:1px solid var(--line-strong);
+  border-radius:7px;
+  background:var(--surface);
+  color:var(--ink);
+}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent);}
+.field{margin-bottom:14px;}
+.field-row{display:flex; gap:12px; flex-wrap:wrap;}
+.field-row>.field{flex:1; min-width:150px;}
+
+button.btn{
+  font-family:'Inter',sans-serif;
+  font-weight:600;
+  font-size:13px;
+  padding:9px 18px;
+  border-radius:7px;
+  border:1px solid var(--ink);
+  background:var(--ink);
+  color:#fff;
+  cursor:pointer;
+  transition:opacity 0.15s;
+}
+button.btn:hover{opacity:0.85;}
+button.btn.secondary{background:transparent; color:var(--ink); border-color:var(--line-strong);}
+button.btn.secondary:hover{background:var(--surface-2); opacity:1;}
+button.btn.small{padding:5px 11px; font-size:12px;}
+button.btn-entree{background:var(--entree); border-color:var(--entree);}
+button.btn-sortie{background:var(--sortie); border-color:var(--sortie);}
+
+.toolbar{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px;}
+.toolbar .field{margin-bottom:0; min-width:170px;}
+.toolbar .grow{flex:1; min-width:200px;}
+
+.empty{color:var(--ink-faint); font-style:italic; padding:20px 0; text-align:center;}
+
+.mov-item{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 0; border-bottom:1px solid var(--line);
+  font-size:13px;
+}
+.mov-item:last-child{border-bottom:none;}
+.mov-date{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); width:82px; flex-shrink:0;}
+.mov-name{flex:1;}
+.mov-qty{font-family:'IBM Plex Mono',monospace; font-weight:600; width:60px; text-align:right;}
+.mov-del{background:none; border:none; color:var(--ink-faint); cursor:pointer; font-size:16px; padding:0 4px;}
+.mov-del:hover{color:var(--danger);}
+
+.chart-wrap{position:relative;}
+.bar-row{display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:12.5px;}
+.bar-label{width:150px; flex-shrink:0; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.bar-track{flex:1; background:var(--surface-2); border-radius:4px; height:16px; overflow:hidden;}
+.bar-fill{height:100%; background:var(--accent); border-radius:4px;}
+.bar-val{width:90px; text-align:right; font-family:'IBM Plex Mono',monospace; flex-shrink:0;}
+
+.autocomplete{position:relative;}
+.ac-list{
+  position:absolute; top:100%; left:0; right:0;
+  background:var(--surface); border:1px solid var(--line-strong); border-top:none;
+  border-radius:0 0 7px 7px; max-height:220px; overflow-y:auto; z-index:10;
+  box-shadow:var(--shadow);
+}
+.ac-item{padding:8px 12px; cursor:pointer; font-size:13px; border-bottom:1px solid var(--line);}
+.ac-item:last-child{border-bottom:none;}
+.ac-item:hover, .ac-item.hi{background:var(--surface-2);}
+.ac-item .ac-ref{color:var(--ink-faint); font-size:11.5px; font-family:'IBM Plex Mono',monospace;}
+
+.foot-note{font-size:11.5px; color:var(--ink-faint); margin-top:6px;}
+
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(24,36,32,0.45);
+  display:flex; align-items:center; justify-content:center;
+  z-index:100; padding:20px;
+}
+.modal-box{
+  background:var(--surface); border-radius:12px; padding:26px 28px;
+  width:100%; max-width:420px; box-shadow:0 8px 30px rgba(0,0,0,0.2);
+}
+td input[type="text"], td input[type="number"]{
+  padding:5px 7px; font-size:12.5px; border-radius:5px;
+}
+td input[data-field="n"]{min-width:180px;}
+td input[data-field="r"]{min-width:130px;}
+td input[data-field="c"], td input[data-field="m"]{width:75px; text-align:right;}
+td select[data-field="f"]{font-size:12.5px; padding:5px 7px; border-radius:5px; min-width:150px;}
+
+.pdf-toolbar{display:flex; gap:10px; margin-bottom:16px;}
+.pdf-toolbar button{font-size:12.5px; padding:7px 14px;}
+
+@media (max-width:640px){
+  .hdr-title{font-size:19px;}
+  .nav button{padding:10px 12px; font-size:11.5px;}
+  .kpi-value{font-size:21px;}
+  table{font-size:12px;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="hdr">
+    <div class="hdr-left">
+      <img class="hdr-logo" src="data:image/jpeg;base64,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" alt="HIPPO Consulting" id="hdr-logo-img">
+      <div>
+        <h1 class="hdr-title" data-i18n="appTitle">Gestion des pièces de rechange</h1>
+        <p class="hdr-sub"><span data-i18n="appSub">HIPPO Consulting · suivi stock, mouvements et coûts</span></p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <div class="field" style="margin-bottom:0; min-width:150px;">
+        <input type="text" id="client-name" data-i18n-ph="clientPlaceholder" placeholder="Nom du client" style="padding:6px 8px; font-size:12.5px;">
+      </div>
+      <select id="lang-select" style="width:auto; padding:6px 8px; font-size:12.5px;">
+        <option value="fr">FR</option>
+        <option value="en">EN</option>
+      </select>
+      <select id="currency-select" style="width:auto; padding:6px 8px; font-size:12.5px;">
+        <option value="FCFA">FCFA</option>
+        <option value="EUR">EUR (€)</option>
+        <option value="USD">USD ($)</option>
+      </select>
+      <button class="btn secondary small" id="btn-edit-rates" data-i18n="ratesBtn" title="Modifier les taux de change" style="padding:6px 10px; font-size:12px;">Taux</button>
+      <span class="badge-campagne" id="campagne-badge">Année —</span>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" data-view="dashboard" data-i18n="navDashboard">Tableau de bord</button>
+    <button class="nav-btn" data-view="stock" data-i18n="navStock">Stock</button>
+    <button class="nav-btn" data-view="critique" data-i18n="navCritique">Stock critique</button>
+    <button class="nav-btn" data-view="rupture" data-i18n="navRupture">Stock épuisé</button>
+    <button class="nav-btn" data-view="ok" data-i18n="navOk">Stock OK</button>
+    <button class="nav-btn" data-view="mouvements" data-i18n="navMouvements">Mouvements</button>
+    <button class="nav-btn" data-view="historique" data-i18n="navHistorique">Historique</button>
+    <button class="nav-btn" data-view="bilan" data-i18n="navBilan">Bilan annuel</button>
+    <button class="nav-btn" data-view="archives" data-i18n="navArchives">Archives</button>
+  </div>
+
+  <div id="view-dashboard" class="view active">
+    <div class="period-strip" id="period-strip-dashboard"></div>
+    <div class="period-panel">
+      <div class="pdf-toolbar">
+        <button class="btn secondary" id="btn-print-dashboard" data-i18n="pdfPrint">Impression PDF</button>
+        <button class="btn secondary" id="btn-send-dashboard" data-i18n="pdfSend">Envoi PDF</button>
+      </div>
+      <div id="dashboard-export-area">
+      <div class="kpi-grid" id="kpi-grid"></div>
+      <div class="card-row">
+        <div class="card-col">
+          <div class="card">
+            <h3 data-i18n="chartMonthlyCost">Coût des sorties par mois</h3>
+            <div id="monthly-chart" class="chart-wrap"></div>
+          </div>
+        </div>
+        <div class="card-col">
+          <div class="card">
+            <h3 data-i18n="chartStockByFamille">Valeur du stock par famille</h3>
+            <div id="famille-chart" class="chart-wrap"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="alertsTitle">Alertes stock</h3>
+        <div id="alerts-table"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-stock" class="view">
+    <div class="card">
+      <div class="toolbar">
+        <div class="field grow">
+          <label data-i18n="labelSearch">Recherche</label>
+          <input type="text" id="stock-search" data-i18n-ph="stockSearchPh" placeholder="Nom, référence ou n° d'ordre">
+        </div>
+        <div class="field">
+          <label data-i18n="labelFamille">Famille</label>
+          <select id="stock-famille-filter"></select>
+        </div>
+        <div class="field">
+          <label data-i18n="labelStatut">Statut</label>
+          <select id="stock-statut-filter">
+            <option value="" data-i18n="statutTous">Tous</option>
+            <option value="rupture" data-i18n="statutRupture">Rupture</option>
+            <option value="critique" data-i18n="statutCritique">Critique</option>
+            <option value="ok">OK</option>
+          </select>
+        </div>
+        <button class="btn secondary" id="btn-manage-familles" data-i18n="btnManageFamilles">Gérer les familles</button>
+        <button class="btn" id="btn-add-piece" data-i18n="btnAddPiece">+ Nouvelle pièce</button>
+      </div>
+      <div id="stock-count" class="foot-note"></div>
+      <p class="foot-note" style="margin-bottom:10px;" data-i18n="stockEditHint">Cliquez sur un champ (pièce, famille, référence, coût, seuil) pour le modifier, ou sur × pour supprimer une ligne.</p>
+      <div id="stock-table-wrap"></div>
+    </div>
+  </div>
+
+  <div id="view-critique" class="view">
+    <div class="pdf-toolbar">
+      <button class="btn secondary" id="btn-print-critique" data-i18n="pdfPrint">Impression PDF</button>
+      <button class="btn secondary" id="btn-send-critique" data-i18n="pdfSend">Envoi PDF</button>
+    </div>
+    <div class="card" id="critique-export-area">
+      <h3 style="color:var(--warn);" data-i18n="critiqueTitle">Pièces en stock critique</h3>
+      <p class="foot-note" style="margin-bottom:10px;" data-i18n="critiqueDesc">Stock actuel supérieur à zéro mais au niveau ou en dessous du seuil mini défini.</p>
+      <div id="critique-count" class="foot-note"></div>
+      <div id="critique-table-wrap"></div>
+    </div>
+  </div>
+
+  <div id="view-rupture" class="view">
+    <div class="pdf-toolbar">
+      <button class="btn secondary" id="btn-print-rupture" data-i18n="pdfPrint">Impression PDF</button>
+      <button class="btn secondary" id="btn-send-rupture" data-i18n="pdfSend">Envoi PDF</button>
+    </div>
+    <div class="card" id="rupture-export-area">
+      <h3 style="color:var(--danger);" data-i18n="ruptureTitle">Pièces en stock épuisé</h3>
+      <p class="foot-note" style="margin-bottom:10px;" data-i18n="ruptureDesc">Stock actuel à zéro ou négatif — réapprovisionnement requis.</p>
+      <div id="rupture-count" class="foot-note"></div>
+      <div id="rupture-table-wrap"></div>
+    </div>
+  </div>
+
+  <div id="view-ok" class="view">
+    <div class="pdf-toolbar">
+      <button class="btn secondary" id="btn-print-ok" data-i18n="pdfPrint">Impression PDF</button>
+      <button class="btn secondary" id="btn-send-ok" data-i18n="pdfSend">Envoi PDF</button>
+    </div>
+    <div class="card" id="ok-export-area">
+      <h3 style="color:var(--ok);" data-i18n="okTitle">Pièces en stock OK</h3>
+      <p class="foot-note" style="margin-bottom:10px;" data-i18n="okDesc">Stock actuel au-dessus du seuil critique défini.</p>
+      <div id="ok-count" class="foot-note"></div>
+      <div id="ok-table-wrap"></div>
+    </div>
+  </div>
+
+  <div id="view-mouvements" class="view">
+    <div class="period-strip" id="period-strip-mouvements"></div>
+    <div class="period-panel">
+      <div class="card" style="background:var(--surface-2); margin-bottom:20px; padding:14px 18px;">
+        <div class="field-row" style="align-items:flex-end; margin-bottom:0;">
+          <div class="field" style="margin-bottom:0;">
+            <label id="mv-tonnage-label" data-i18n="tonnageLabel">Tonnage produit</label>
+            <input type="number" id="mv-tonnage" min="0" step="0.1" placeholder="Ex : 1250">
+          </div>
+          <p class="foot-note" style="margin-bottom:8px;" data-i18n="tonnageHint">Sert au calcul du coût par tonne de produit (mensuel et annuel, visible dans Bilan annuel).</p>
+        </div>
+      </div>
+      <div class="card-row">
+        <div class="card-col" style="max-width:380px;">
+          <h3 style="font-family:'Oswald',sans-serif;font-size:15px;text-transform:uppercase;letter-spacing:0.4px;margin:0 0 16px;" data-i18n="mvFormTitle">Saisir un mouvement</h3>
+          <div class="field">
+            <label data-i18n="labelPiece">Pièce</label>
+            <div class="autocomplete" id="piece-autocomplete">
+              <input type="text" id="mv-piece-search" data-i18n-ph="pieceSearchPh" placeholder="Rechercher une pièce...">
+              <div class="ac-list" id="ac-list" style="display:none;"></div>
+            </div>
+          </div>
+          <div class="field" id="mv-selected-piece" style="display:none;"></div>
+          <div class="field-row">
+            <div class="field">
+              <label data-i18n="labelDate">Date</label>
+              <input type="date" id="mv-date">
+            </div>
+            <div class="field">
+              <label data-i18n="labelQuantite">Quantité</label>
+              <input type="number" id="mv-qty" min="1" value="1">
+            </div>
+          </div>
+          <div class="field">
+            <label data-i18n="labelMotif">Motif (optionnel)</label>
+            <input type="text" id="mv-motif" placeholder="Ex : maintenance ensacheuse">
+          </div>
+          <div class="field-row">
+            <button class="btn btn-entree" id="btn-entree" style="flex:1;" data-i18n="btnEntree">↓ Entrée</button>
+            <button class="btn btn-sortie" id="btn-sortie" style="flex:1;" data-i18n="btnSortie">↑ Sortie</button>
+          </div>
+        </div>
+        <div class="card-col">
+          <h3 style="font-family:'Oswald',sans-serif;font-size:15px;text-transform:uppercase;letter-spacing:0.4px;margin:0 0 16px;" data-i18n="mvPeriodTitle">Mouvements de la période</h3>
+          <div id="period-movements"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-historique" class="view">
+    <div class="card">
+      <div class="toolbar">
+        <div class="field">
+          <label data-i18n="labelPeriode">Période</label>
+          <select id="hist-periode-filter"><option value="" data-i18n="periodeToutes">Toutes</option></select>
+        </div>
+        <div class="field">
+          <label data-i18n="labelFamille">Famille</label>
+          <select id="hist-famille-filter"></select>
+        </div>
+        <div class="field">
+          <label data-i18n="labelType">Type</label>
+          <select id="hist-type-filter">
+            <option value="" data-i18n="statutTous">Tous</option>
+            <option value="entree" data-i18n="typeEntree">Entrée</option>
+            <option value="sortie" data-i18n="typeSortie">Sortie</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label data-i18n="labelSearch">Recherche</label>
+          <input type="text" id="hist-search" data-i18n-ph="histSearchPh" placeholder="Nom de pièce">
+        </div>
+        <button class="btn secondary" id="btn-export-csv" data-i18n="btnExportCsv">Exporter CSV</button>
+      </div>
+      <div id="hist-summary" class="foot-note" style="margin-bottom:10px;"></div>
+      <div id="hist-table-wrap"></div>
+    </div>
+  </div>
+
+  <div id="view-bilan" class="view">
+    <div class="pdf-toolbar">
+      <button class="btn secondary" id="btn-print-bilan" data-i18n="pdfPrint">Impression PDF</button>
+      <button class="btn secondary" id="btn-send-bilan" data-i18n="pdfSend">Envoi PDF</button>
+    </div>
+    <div id="bilan-export-area">
+      <div class="kpi-grid" id="bilan-kpi-grid"></div>
+      <div class="card-row">
+        <div class="card-col">
+          <div class="card">
+            <h3 data-i18n="chartSortiesMensuelles">Sorties mensuelles (pcs)</h3>
+            <div id="bilan-sorties-chart" class="chart-wrap"></div>
+          </div>
+        </div>
+        <div class="card-col">
+          <div class="card">
+            <h3 data-i18n="chartCoutTonne">Coût par tonne de produit (mensuel)</h3>
+            <div id="bilan-tonne-chart" class="chart-wrap"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 data-i18n="bilanTableTitle">Bilan annuel par période</h3>
+        <div id="bilan-table-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-archives" class="view">
+    <div class="card">
+      <h3 data-i18n="archivesTitle">Années archivées</h3>
+      <p class="foot-note" style="margin-bottom:14px;" data-i18n="archivesDesc">Chaque année écoulée est archivée automatiquement à l'ouverture de l'application l'année suivante. Cliquez sur une année pour consulter son bilan.</p>
+      <div id="archives-list"></div>
+    </div>
+    <div class="card" id="archive-detail-card" style="display:none;">
+      <h3 id="archive-detail-title"></h3>
+      <div class="kpi-grid" id="archive-detail-kpis"></div>
+      <div id="archive-detail-table"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <h3 style="margin:0 0 18px;" data-i18n="modalNewPieceTitle">Nouvelle pièce</h3>
+    <div class="field">
+      <label data-i18n="labelFamille">Famille</label>
+      <input type="text" id="np-famille" list="np-famille-list" placeholder="Ex : Boulonnerie">
+      <datalist id="np-famille-list"></datalist>
+    </div>
+    <div class="field">
+      <label data-i18n="labelNomPiece">Nom de la pièce</label>
+      <input type="text" id="np-nom" placeholder="Ex : Roulement à billes 6205">
+    </div>
+    <div class="field">
+      <label data-i18n="labelReference">Référence (optionnel)</label>
+      <input type="text" id="np-ref" placeholder="Ex : SKF 6205-2RS">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label data-i18n="labelCoutUnitaire">Coût unitaire (FCFA)</label>
+        <input type="number" id="np-cout" min="0" value="0">
+      </div>
+      <div class="field">
+        <label data-i18n="labelStockInitial">Stock initial</label>
+        <input type="number" id="np-stock" min="0" value="0">
+      </div>
+      <div class="field">
+        <label data-i18n="labelSeuilCritique">Seuil critique</label>
+        <input type="number" id="np-seuil" min="0" value="1">
+      </div>
+    </div>
+    <div id="np-error" style="color:var(--danger); font-size:12.5px; margin-bottom:10px; display:none;"></div>
+    <div class="field-row" style="margin-top:6px;">
+      <button class="btn secondary" id="np-cancel" style="flex:1;" data-i18n="btnCancel">Annuler</button>
+      <button class="btn" id="np-save" style="flex:1;" data-i18n="btnSave">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="familles-modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <h3 style="margin:0 0 18px;" data-i18n="modalFamillesTitle">Gérer les familles</h3>
+    <div id="familles-list" style="max-height:320px; overflow-y:auto; margin-bottom:16px;"></div>
+    <div class="field-row">
+      <div class="field grow" style="margin-bottom:0;">
+        <input type="text" id="new-famille-input" data-i18n-ph="newFamillePh" placeholder="Nom de la nouvelle famille">
+      </div>
+      <button class="btn secondary" id="add-famille-btn" data-i18n="btnAdd">+ Ajouter</button>
+    </div>
+    <div class="field-row" style="margin-top:18px;">
+      <button class="btn" id="familles-close" style="flex:1;" data-i18n="btnClose">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="rates-modal-overlay" style="display:none;">
+  <div class="modal-box">
+    <h3 style="margin:0 0 6px;" data-i18n="modalRatesTitle">Taux de change</h3>
+    <p class="foot-note" style="margin-bottom:16px;" data-i18n="ratesDesc">1 unité de devise = X FCFA. L'EUR est en principe fixe (parité XOF/EUR) ; le taux USD est indicatif et peut fluctuer — ajustez-le au besoin.</p>
+    <div class="field">
+      <label data-i18n="labelRateEur">1 EUR = ? FCFA</label>
+      <input type="number" id="rate-eur" min="0.01" step="0.001">
+    </div>
+    <div class="field">
+      <label data-i18n="labelRateUsd">1 USD = ? FCFA</label>
+      <input type="number" id="rate-usd" min="0.01" step="0.01">
+    </div>
+    <div class="field-row" style="margin-top:6px;">
+      <button class="btn secondary" id="rates-cancel" style="flex:1;" data-i18n="btnCancel">Annuler</button>
+      <button class="btn" id="rates-save" style="flex:1;" data-i18n="btnSave">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script src="html2canvas.min.js"></script>
+<script src="jspdf.umd.min.js"></script>
+<script>
+const SEED_PIECES = [
+{o:'1.1',f:'Accessoir pour ensacheuse',n:'Baguette de suspension des deversoire d\'ensachage',r:'',c:5000,s:11,m:3},
+{o:'1.2',f:'Accessoir pour ensacheuse',n:'Butée pour ensacheuse',r:'',c:0,s:3,m:1},
+{o:'1.3',f:'Accessoir pour ensacheuse',n:'Butée pour ensacheuse en U',r:'',c:0,s:2,m:1},
+{o:'1.4',f:'Accessoir pour ensacheuse',n:'Ceinture presse sac',r:'',c:0,s:3,m:1},
+{o:'1.5',f:'Accessoir pour ensacheuse',n:'Declancheur d\'ensacheuse',r:'FP 536 KIT FD1',c:0,s:3,m:1},
+{o:'1.6',f:'Accessoir pour ensacheuse',n:'Declancheur d\'ensacheuse',r:'FP536 KO9F D1 - 2006S',c:0,s:1,m:1},
+{o:'1.7',f:'Accessoir pour ensacheuse',n:'Interrupteur pour ensacheuse telemecanique',r:'GB14048.5XCKT2118N12 -X1',c:0,s:0,m:1},
+{o:'1.8',f:'Accessoir pour ensacheuse',n:'Joint pour ceinture d\'ensacheuse(presse sac)',r:'',c:0,s:4,m:1},
+{o:'2.1',f:'Agrafeuse & accessoir',n:'Agraphe pour bande transporteuse',r:'',c:0,s:0,m:1},
+{o:'2.2',f:'Agrafeuse & accessoir',n:'Agrapheuse pour bande transporteuse (clipper)',r:'',c:0,s:2,m:1},
+{o:'2.3',f:'Agrafeuse & accessoir',n:'Cable de liaison pour bande transporteuse',r:'',c:0,s:12.55,m:3},
+{o:'3.1',f:'Automatisme & Module electronique',n:'Adaptateur AC POWER',r:'Adapter EA-AC 109 B',c:0,s:1,m:1},
+{o:'3.2',f:'Automatisme & Module electronique',n:'Boite a diodes electronique avec les diodes connectes',r:'ZIPLINK ZL-RRL16-24-1',c:0,s:1,m:1},
+{o:'3.3',f:'Automatisme & Module electronique',n:'Boite de connexion des pesons',r:'JBOX RICELAKE',c:0,s:8,m:2},
+{o:'3.4',f:'Automatisme & Module electronique',n:'Cadena electronique(Electro sensor)',r:'M100T M5000T(0,055A)',c:0,s:1,m:1},
+{o:'3.5',f:'Automatisme & Module electronique',n:'Capteur de la machine a coudre',r:'Q85 VR3P -D9',c:0,s:3,m:1},
+{o:'3.6',f:'Automatisme & Module electronique',n:'Capteur de presence des tremie matiere premiere',r:'KIO 205',c:0,s:10,m:2},
+{o:'3.7',f:'Automatisme & Module electronique',n:'Capteur de niveau pour la tremie d\'ensachage',r:'Binful BDP 7340',c:0,s:4,m:1},
+{o:'3.8',f:'Automatisme & Module electronique',n:'Carte mere du coffret 665',r:'665',c:0,s:1,m:1},
+{o:'3.9',f:'Automatisme & Module electronique',n:'Composant electronique PLC',r:'DL 260 CPU',c:0,s:3,m:1},
+{o:'3.10',f:'Automatisme & Module electronique',n:'Composant electronique PLC',r:'D2-32ND3(24 VDC)',c:0,s:2,m:1},
+{o:'3.11',f:'Automatisme & Module electronique',n:'Composant electronique PLC',r:'D2-16TD1-2(12-24VDC)',c:0,s:2,m:1},
+{o:'3.12',f:'Automatisme & Module electronique',n:'Composant electronique PLC',r:'F2-04AD-1(ANALOG4CH)',c:0,s:2,m:1},
+{o:'3.13',f:'Automatisme & Module electronique',n:'Diode pour moniteur',r:'663-250 V',c:0,s:4,m:1},
+{o:'3.14',f:'Automatisme & Module electronique',n:'Electraflash(gironphare)',r:'141ST -024A',c:0,s:2,m:1},
+{o:'3.15',f:'Automatisme & Module electronique',n:'Expansion controler pour armoire de commande',r:'D2-CM',c:0,s:1,m:1},
+{o:'3.16',f:'Automatisme & Module electronique',n:'Expansion module',r:'D2-EM',c:0,s:2,m:1},
+{o:'3.17',f:'Automatisme & Module electronique',n:'Module de port eternet du PLC',r:'H2-ECOM100 5A',c:0,s:2,m:1},
+{o:'3.18',f:'Automatisme & Module electronique',n:'Plaque electronique du moniteur 663',r:'GSE 663',c:0,s:5,m:1},
+{o:'3.19',f:'Automatisme & Module electronique',n:'Regulateur de vitesse de moteur',r:'KBLC 240 (62 56) A',c:0,s:2,m:1},
+{o:'3.20',f:'Automatisme & Module electronique',n:'Raille de composants electronique',r:'direct logic 205',c:0,s:1,m:1},
+{o:'4.1',f:'Boulonnerie',n:'Boulon inox',r:'tete 24',c:0,s:12,m:3},
+{o:'4.2',f:'Boulonnerie',n:'Boulon inox base lisse',r:'tete 19',c:0,s:95,m:24},
+{o:'4.3',f:'Boulonnerie',n:'Boulon inox',r:'tete 14',c:0,s:9,m:2},
+{o:'4.4',f:'Boulonnerie',n:'Boulon inox court',r:'tete 19',c:0,s:65,m:16},
+{o:'4.5',f:'Boulonnerie',n:'Boulon inox base lisse',r:'tete 14',c:0,s:3,m:1},
+{o:'4.6',f:'Boulonnerie',n:'Boulon inox base liss long',r:'tete 19',c:0,s:42,m:10},
+{o:'4.7',f:'Boulonnerie',n:'Ecrou 19',r:'',c:0,s:96,m:24},
+{o:'4.8',f:'Boulonnerie',n:'Ecrou en galva',r:'Ø36',c:0,s:81,m:20},
+{o:'4.9',f:'Boulonnerie',n:'Ecrou en galva',r:'Ø22',c:0,s:21,m:5},
+{o:'4.10',f:'Boulonnerie',n:'Ecrou en galva',r:'Ø30',c:0,s:2,m:1},
+{o:'4.11',f:'Boulonnerie',n:'Rondelle epaisseur 4',r:'Ø19',c:0,s:9,m:2},
+{o:'4.12',f:'Boulonnerie',n:'Rondelle grower en galva epaisseur 3',r:'Ø18',c:0,s:18,m:4},
+{o:'4.13',f:'Boulonnerie',n:'Rondelle grower en galva epaisseur 2',r:'Ø14mm et 17mm',c:0,s:97,m:24},
+{o:'4.14',f:'Boulonnerie',n:'Rondelle grower en Inox epaisseur 4',r:'Ø20',c:0,s:8,m:2},
+{o:'4.15',f:'Boulonnerie',n:'Rondelle grower en inox epaisseur 2',r:'Ø14 mm',c:0,s:65,m:16},
+{o:'4.16',f:'Boulonnerie',n:'Rondelle grower en galva epaisseur 4',r:'Ø22 mm',c:0,s:44,m:11},
+{o:'4.17',f:'Boulonnerie',n:'Rondelle grower en galva epaisseur 3',r:'Ø18 mm',c:0,s:6,m:2},
+{o:'4.18',f:'Boulonnerie',n:'Rondelle plate en galva epaisseur 1',r:'Ø 14 mm',c:0,s:22,m:6},
+{o:'4.19',f:'Boulonnerie',n:'Rondelle plate en galva epaisseur 1',r:'Ø 0,7 mm',c:0,s:142,m:36},
+{o:'4.20',f:'Boulonnerie',n:'Rondelle plate en galva epaisseur 1',r:'Ø 14 mm',c:0,s:42,m:10},
+{o:'4.21',f:'Boulonnerie',n:'Rondelle plate en galva epaisseur 1',r:'Ø 14 mm',c:0,s:202,m:50},
+{o:'4.22',f:'Boulonnerie',n:'Rondelle plate en Inox epaisseur 2',r:'Ø18 mm',c:0,s:23,m:6},
+{o:'4.23',f:'Boulonnerie',n:'Rondelle plate epaisseur 1',r:'Ø 30',c:0,s:6,m:2},
+{o:'4.24',f:'Boulonnerie',n:'Rondelle plate en galva epaisseur 3',r:'Ø 30',c:0,s:5,m:1},
+{o:'4.25',f:'Boulonnerie',n:'Rondelle plate en galva epaisseur 1/5',r:'Ø14 mm F436 YH6',c:0,s:34,m:8},
+{o:'4.26',f:'Boulonnerie',n:'Rondelle grower en inox epaisseur 2',r:'Ø14 mm',c:0,s:27,m:7},
+{o:'4.27',f:'Boulonnerie',n:'Vice en galva base lisse',r:'tete 22 A325 UH',c:0,s:36,m:9},
+{o:'4.28',f:'Boulonnerie',n:'Vice en galva bou fileté',r:'tete 20',c:0,s:6,m:2},
+{o:'4.29',f:'Boulonnerie',n:'Vice en galva',r:'tete 24',c:0,s:7,m:2},
+{o:'4.30',f:'Boulonnerie',n:'Vice a beton bout filete',r:'tete 36',c:0,s:7,m:2},
+{o:'4.31',f:'Boulonnerie',n:'Vice a bois',r:'',c:0,s:16,m:4},
+{o:'4.32',f:'Boulonnerie',n:'Vice coupante a beton',r:'tete 10',c:0,s:401,m:100},
+{o:'4.33',f:'Boulonnerie',n:'Vice en inox court',r:'tete 14',c:0,s:22,m:6},
+{o:'4.34',f:'Boulonnerie',n:'Vice inox court',r:'tete 30',c:0,s:30,m:8},
+{o:'4.35',f:'Boulonnerie',n:'Vice inox long base lisse',r:'tete 19',c:0,s:11,m:3},
+{o:'4.36',f:'Boulonnerie',n:'Vice tete arrondi long',r:'',c:0,s:36,m:9},
+{o:'4.37',f:'Boulonnerie',n:'Vice en galva court',r:'tete 13',c:0,s:6,m:2},
+{o:'4.38',f:'Boulonnerie',n:'Vice inox long',r:'tete 24',c:0,s:4,m:1},
+{o:'5.1',f:'Clefs',n:'Clé a eteau',r:'3231 01',c:0,s:1,m:1},
+{o:'5.2',f:'Clefs',n:'Klein tools en metal',r:'U11',c:0,s:2,m:1},
+{o:'5.3',f:'Clefs',n:'Pince a denuder',r:'',c:0,s:1,m:1},
+{o:'5.4',f:'Clefs',n:'Pince a eto',r:'',c:0,s:2,m:1},
+{o:'6.1',f:'Couseuse',n:'Aiguille pour machine a coudre',r:'',c:0,s:29,m:7},
+{o:'6.2',f:'Couseuse',n:'Axe pour machine',r:'',c:0,s:1,m:1},
+{o:'6.3',f:'Couseuse',n:'Bague pour machine a coudre',r:'3110068E',c:0,s:1,m:1},
+{o:'6.4',f:'Couseuse',n:'Cable de connexion',r:'D2-EX CBL-1',c:0,s:1,m:1},
+{o:'6.5',f:'Couseuse',n:'Cache poussiere pour machine a coudre',r:'',c:0,s:1,m:1},
+{o:'6.6',f:'Couseuse',n:'Cartouche de contact',r:'8000F P*10',c:0,s:2,m:1},
+{o:'6.7',f:'Couseuse',n:'Cisaille machine a coudre',r:'',c:0,s:1,m:1},
+{o:'6.8',f:'Couseuse',n:'Courroie pour machine a coudre',r:'3 L 310',c:0,s:1,m:1},
+{o:'6.9',f:'Couseuse',n:'Courroie de machine a coudre',r:'3110042H',c:0,s:1,m:1},
+{o:'6.10',f:'Couseuse',n:'Crochet de fil pour machine a coudre',r:'3110066A',c:0,s:1,m:1},
+{o:'6.11',f:'Couseuse',n:'Disque pour passage fil de machine a coudre',r:'80676A',c:0,s:2,m:1},
+{o:'6.12',f:'Couseuse',n:'Distributeur d\'aire pour machine a coudre avec accessoire',r:'SMCSS5Y3-GDH03B',c:0,s:1,m:1},
+{o:'6.13',f:'Couseuse',n:'Ecrou M4',r:'31NS6120310SP',c:0,s:2,m:1},
+{o:'6.14',f:'Couseuse',n:'Ecrou M4 pour machine a coudre',r:'31NS610350SP',c:0,s:3,m:1},
+{o:'6.15',f:'Couseuse',n:'Filtre a huile machine a coudre',r:'660-1071',c:0,s:1,m:1},
+{o:'6.16',f:'Couseuse',n:'Joint a levre pour machine a coudre',r:'6060-1033',c:0,s:1,m:1},
+{o:'6.17',f:'Couseuse',n:'Joint (Quite)',r:'CQ 2BG50 - PS',c:0,s:4,m:1},
+{o:'6.18',f:'Couseuse',n:'Joint pour machine a coudre',r:'CG5N50SR-PS',c:0,s:3,m:1},
+{o:'6.19',f:'Couseuse',n:'Machine a coudre',r:'union speciale',c:0,s:0,m:1},
+{o:'6.20',f:'Couseuse',n:'Porte dent pour machine a coudre',r:'10024 B',c:0,s:1,m:1},
+{o:'6.21',f:'Couseuse',n:'Porte-aiguille pour machine a coudre',r:'3110018A',c:0,s:1,m:1},
+{o:'6.22',f:'Couseuse',n:'Presse fil',r:'3110023',c:0,s:1,m:1},
+{o:'6.23',f:'Couseuse',n:'Roulette pour machine a coudre',r:'3110076',c:0,s:1,m:1},
+{o:'6.24',f:'Couseuse',n:'Support fil pour machine a coudre',r:'3110068D',c:0,s:1,m:1},
+{o:'6.25',f:'Couseuse',n:'Support fil pour machine a coudre',r:'3110068F',c:0,s:1,m:1},
+{o:'6.26',f:'Couseuse',n:'Tanpon pour serre cable',r:'N0901',c:0,s:82,m:20},
+{o:'6.27',f:'Couseuse',n:'Verin MAX PRESS',r:'250PSU/NCMC 088-100TC',c:0,s:1,m:1},
+{o:'6.28',f:'Couseuse',n:'Vice a laine',r:'3122894 AV',c:0,s:4,m:1},
+{o:'6.29',f:'Couseuse',n:'Vice de vidange de la machine a coudre',r:'3122599M',c:0,s:1,m:1},
+{o:'6.30',f:'Couseuse',n:'Vice M2 pour machine a coudre pour porte aigui',r:'3155610710 TP',c:0,s:2,m:1},
+{o:'6.31',f:'Couseuse',n:'Vice M4 pour machine a coudre',r:'31556660610TP',c:0,s:2,m:1},
+{o:'6.32',f:'Couseuse',n:'Vice M6 pour machine a coudre',r:'31554151215 SP',c:0,s:2,m:1},
+{o:'6.33',f:'Couseuse',n:'Vice M6 pour machine a coudre',r:'31556150810 SP',c:0,s:2,m:1},
+{o:'7.1',f:'Electricité',n:'Ampoule economique',r:'105 w',c:0,s:2,m:1},
+{o:'7.2',f:'Electricité',n:'Ampoule projecteur',r:'400 w',c:0,s:3,m:1},
+{o:'7.3',f:'Electricité',n:'Amortisseur',r:'400w',c:0,s:3,m:1},
+{o:'7.4',f:'Electricité',n:'Batterie',r:'75 AH',c:0,s:0,m:1},
+{o:'7.5',f:'Electricité',n:'Batterie',r:'100 AH',c:0,s:0,m:1},
+{o:'7.6',f:'Electricité',n:'Boite de connexion electrique PVC',r:'',c:0,s:1,m:1},
+{o:'7.7',f:'Electricité',n:'Boitier de commande de pompe',r:'CU 211',c:0,s:1,m:1},
+{o:'7.8',f:'Electricité',n:'Capacité pour projecteur',r:'470 k/1w',c:0,s:7,m:2},
+{o:'7.9',f:'Electricité',n:'Cable telephonique 67 M',r:'',c:0,s:1,m:1},
+{o:'7.10',f:'Electricité',n:'Coffret pour tremie MP',r:'PJ29168T',c:0,s:2,m:1},
+{o:'7.11',f:'Electricité',n:'Commutateur',r:'800FP-SM22',c:0,s:2,m:1},
+{o:'7.12',f:'Electricité',n:'Contacteur',r:'D12 220V',c:0,s:0,m:1},
+{o:'7.13',f:'Electricité',n:'Contacteur',r:'LC1 D32',c:0,s:1,m:1},
+{o:'7.14',f:'Electricité',n:'Contacteur Auxilliaire Allen-Bradley',r:'32A C23',c:0,s:0,m:1},
+{o:'7.15',f:'Electricité',n:'Contacteur Auxilliaire',r:'LC1 D40A',c:0,s:1,m:1},
+{o:'7.16',f:'Electricité',n:'Contacteur WRC coffret ensacheuse 663',r:'1781-OM5S (noir)',c:0,s:3,m:1},
+{o:'7.17',f:'Electricité',n:'Contacteur WRC coffret ensacheuse 663',r:'1781-IM5S (jaune)',c:0,s:3,m:1},
+{o:'7.18',f:'Electricité',n:'Dijoncteur telemecanique',r:'4,5 a 6,3 A GV2 MEO7',c:0,s:1,m:1},
+{o:'7.19',f:'Electricité',n:'Dijoncteur Differentiel',r:'10 a 30A',c:0,s:1,m:1},
+{o:'7.20',f:'Electricité',n:'Dijoncteur Unipolaire',r:'C10',c:0,s:2,m:1},
+{o:'7.21',f:'Electricité',n:'Dijoncteur Moteur',r:'30 a 40A',c:0,s:1,m:1},
+{o:'7.22',f:'Electricité',n:'Dijoncteur Moteur',r:'17 a 32A',c:0,s:1,m:1},
+{o:'7.23',f:'Electricité',n:'Dijoncteur Rail',r:'C20',c:0,s:1,m:1},
+{o:'7.24',f:'Electricité',n:'Dijoncteur Rail',r:'C16',c:0,s:1,m:1},
+{o:'7.25',f:'Electricité',n:'Domino Conique Rouge',r:'22-6 AWG',c:0,s:15,m:4},
+{o:'7.26',f:'Electricité',n:'Domino Conique Grise',r:'22-16 AWG',c:0,s:80,m:20},
+{o:'7.27',f:'Electricité',n:'Domino Conique petit Bleu',r:'22-14 AWG',c:0,s:23,m:6},
+{o:'7.28',f:'Electricité',n:'Fusible 663 Controler',r:'',c:0,s:3,m:1},
+{o:'7.29',f:'Electricité',n:'Transformateur electrique',r:'N20V EATON APF120 N 05',c:0,s:1,m:1},
+{o:'7.30',f:'Electricité',n:'Douille en seramique pour projecteur',r:'400w',c:0,s:0,m:1},
+{o:'7.31',f:'Electricité',n:'Douilles pour ampoule economique',r:'',c:0,s:3,m:1},
+{o:'7.32',f:'Electricité',n:'Torches rechargeable',r:'Lithium',c:0,s:1,m:1},
+{o:'7.33',f:'Electricité',n:'Transformateur electrique',r:'220~24V PHOENIX 4A',c:0,s:1,m:1},
+{o:'7.34',f:'Electricité',n:'Transformateur electrique',r:'220~24V PHOENIX 1A',c:0,s:2,m:1},
+{o:'7.35',f:'Electricité',n:'Transformateur electrique',r:'750 VA impervi B750 RFD 34 XIF',c:0,s:1,m:1},
+{o:'7.36',f:'Electricité',n:'Transformateur electrique pour projecteur Balasse',r:'04,45A 400W',c:0,s:7,m:2},
+{o:'8.4',f:'Engins',n:'Chargeur de batterie mulwake',r:'V28',c:0,s:2,m:1},
+{o:'8.5',f:'Engins',n:'Chargeur pour chariot elevateur electrique linde ( HS)',r:'Filon 80 V110 A',c:0,s:1,m:1},
+{o:'8.6',f:'Engins',n:'Chargeur pour chariot elevateur electrique linde ( HS)',r:'21 S 80V 40A',c:0,s:1,m:1},
+{o:'8.7',f:'Engins',n:'Chargeur pour chariot elevateur electrique linde',r:'23 HFB 80V 080 SUC',c:0,s:1,m:1},
+{o:'8.8',f:'Engins',n:'Dent de csie metalique',r:'8"5T*5',c:0,s:2,m:1},
+{o:'8.9',f:'Engins',n:'Fer a souder pour la tente',r:'modele 2000',c:0,s:2,m:1},
+{o:'8.10',f:'Engins',n:'Groupe electrogene YAMAHA',r:'YG2800i',c:0,s:1,m:1},
+{o:'8.11',f:'Engins',n:'Meleuse Delwalt',r:'D28402',c:0,s:1,m:1},
+{o:'8.12',f:'Engins',n:'Perceuse Delwalt',r:'DW268',c:0,s:2,m:1},
+{o:'8.13',f:'Engins',n:'Perceuse Impact Drille',r:'LD602456',c:0,s:1,m:1},
+{o:'8.14',f:'Engins',n:'Perceuse HILTI',r:'TE 7 -C',c:0,s:1,m:1},
+{o:'8.15',f:'Engins',n:'Scie electrique pour coupe bois',r:'6370-20 RPM 4000',c:0,s:1,m:1},
+{o:'8.16',f:'Engins',n:'Serre-vice electrique',r:'CAT.NO.9075-20',c:0,s:1,m:1},
+{o:'8.17',f:'Engins',n:'Serre-vice mulwake a batterie',r:'A58A208470491',c:0,s:2,m:1},
+{o:'9.1',f:'Equipements de mésure',n:'Balances et accesoires (300kg maxi)',r:'KERN',c:0,s:1,m:1},
+{o:'9.2',f:'Equipements de mésure',n:'Crochet pour poids etalons',r:'',c:0,s:2,m:1},
+{o:'9.3',f:'Equipements de mésure',n:'Debimetre Efector 300',r:'SM 7001 IRM',c:0,s:1,m:1},
+{o:'9.4',f:'Equipements de mésure',n:'Décametre',r:'165\'/50m',c:0,s:1,m:1},
+{o:'9.5',f:'Equipements de mésure',n:'Décametre',r:'300m',c:0,s:1,m:1},
+{o:'9.6',f:'Equipements de mésure',n:'Densimetre',r:'',c:0,s:1,m:1},
+{o:'9.7',f:'Equipements de mésure',n:'Peson pour petit tremie',r:'RL35023-N5-5K 2,98 mv/v',c:0,s:6,m:2},
+{o:'9.8',f:'Equipements de mésure',n:'Peson pour grand tremie',r:'RL 35023S-N5-5K 3mv/V',c:0,s:0,m:1},
+{o:'9.9',f:'Equipements de mésure',n:'Peson pour ensacheuse',r:'17383-RICE LAKE',c:0,s:4,m:1},
+{o:'9.10',f:'Equipements de mésure',n:'Poids Etalons',r:'20 BL',c:0,s:2,m:1},
+{o:'9.11',f:'Equipements de mésure',n:'Poids Etalons',r:'5 KG',c:0,s:1,m:1},
+{o:'10.1',f:'Etancheité',n:'Joint',r:'CQ 2BG50 - PS',c:0,s:1,m:1},
+{o:'10.2',f:'Etancheité',n:'Joints metalique pour capteur pont bascule',r:'',c:0,s:12,m:3},
+{o:'11.1',f:'Filtre',n:'Filtre a huile',r:'2082419-06',c:0,s:1,m:1},
+{o:'11.2',f:'Filtre',n:'Filtre a gasoil décanteur (perkins)',r:'26561117',c:0,s:0,m:1},
+{o:'11.3',f:'Filtre',n:'Filtre à huile (perkins) pour group electrogène',r:'2654407',c:0,s:2,m:1},
+{o:'11.4',f:'Filtre',n:'Filtre à huile (quicksilver)',r:'35-816168',c:0,s:0,m:1},
+{o:'11.5',f:'Filtre',n:'Filtre a huile pour la boite Hyster',r:'OF-S 4004',c:0,s:0,m:1},
+{o:'11.6',f:'Filtre',n:'Filtre à huile',r:'LF 3970',c:0,s:0,m:1},
+{o:'11.7',f:'Filtre',n:'Filtre à aire (perkins)',r:'26510380',c:0,s:1,m:1},
+{o:'11.8',f:'Filtre',n:'Filtre a aire pour chariot hyster 5.5',r:'10301',c:0,s:1,m:1},
+{o:'11.9',f:'Filtre',n:'Filtre a huile pour machine a coudre',r:'',c:0,s:0,m:1},
+{o:'11.10',f:'Filtre',n:'Filtre hydrolite',r:'LN12A03',c:0,s:1,m:1},
+{o:'11.11',f:'Filtre',n:'Filtre SMC',r:'AN 400',c:0,s:8,m:2},
+{o:'11.12',f:'Filtre',n:'Filtres de distributeur',r:'',c:0,s:0,m:1},
+{o:'12.1',f:'Flexible hydraulique',n:'Raccord hydrolique',r:'225/3260 PSI',c:0,s:1,m:1},
+{o:'12.2',f:'Flexible hydraulique',n:'Raccord hydrolique pour grande godet (port femelle)',r:'',c:0,s:0,m:1},
+{o:'12.3',f:'Flexible hydraulique',n:'Raccord hydrolique pour petit godet port femelle',r:'155/WP3Ø12',c:0,s:2,m:1},
+{o:'12.4',f:'Flexible hydraulique',n:'Raccord hydrolique embou droit',r:'MO 8204',c:0,s:2,m:1},
+{o:'12.5',f:'Flexible hydraulique',n:'Raccord hydrolique',r:'275/SAE100RBAT-8 1/2',c:0,s:1,m:1},
+{o:'12.6',f:'Flexible hydraulique',n:'Raccord hydrolique Eembou droit',r:'ENT 181992',c:0,s:3,m:1},
+{o:'12.7',f:'Flexible hydraulique',n:'Raccord hydrolique',r:'225/3260PSI',c:0,s:2,m:1},
+{o:'12.8',f:'Flexible hydraulique',n:'Raccord hydrolique',r:'295/4250PSI',c:0,s:1,m:1},
+{o:'12.9',f:'Flexible hydraulique',n:'Raccord hydrolique',r:'WP 250 bar 13/81\'\'',c:0,s:2,m:1},
+{o:'12.10',f:'Flexible hydraulique',n:'Raccord hydrolique',r:'155 BAR WP3017',c:0,s:1,m:1},
+{o:'12.11',f:'Flexible hydraulique',n:'Raccord hydrolique',r:'280bar 4060DSI 3/8"',c:0,s:0,m:1},
+{o:'12.12',f:'Flexible hydraulique',n:'Raccord hydrolique port en courbe',r:'155/WP3Ø12',c:0,s:1,m:1},
+{o:'12.13',f:'Flexible hydraulique',n:'Raccord hydrolique',r:'A14K-4S 3/8"-WP28KPa',c:0,s:2,m:1},
+{o:'13.1',f:'Froid',n:'Evapo du climatiseur',r:'SHARP AM-A9 LEV',c:0,s:1,m:1},
+{o:'13.2',f:'Froid',n:'Liquide bleu de refroidissement',r:'',c:6500,s:30,m:8},
+{o:'13.3',f:'Froid',n:'Climatiseur Sharp',r:'Au-A9LEV',c:0,s:1,m:1},
+{o:'14.1',f:'Levage',n:'Palant',r:'1 tonne',c:0,s:1,m:1},
+{o:'14.2',f:'Levage',n:'Poulie en allumunium',r:'LgFETE 100-D04',c:0,s:1,m:1},
+{o:'14.3',f:'Levage',n:'Poulie metalique',r:'N-4/93/NBB',c:0,s:2,m:1},
+{o:'15.1',f:'Lubrifiant',n:'Graisse mecanique EAGLE PRENIUM (kg)',r:'',c:0,s:26,m:6},
+{o:'15.2',f:'Lubrifiant',n:'Huile pour machine a coudre',r:'union speciale : 0000100015',c:0,s:0,m:1},
+{o:'15.3',f:'Lubrifiant',n:'Huile de pond chariot',r:'S2 A85W-140',c:0,s:42,m:10},
+{o:'15.4',f:'Lubrifiant',n:'Huile moteur',r:'15w40',c:0,s:10,m:2},
+{o:'15.5',f:'Lubrifiant',n:'Huile de verin',r:'Telus 68',c:0,s:0,m:1},
+{o:'16.1',f:'Mecano-soudé',n:'Bec pour ensachage petit forma',r:'',c:0,s:1,m:1},
+{o:'16.2',f:'Mecano-soudé',n:'Barrette pour ensacheuse grand forma',r:'',c:0,s:4,m:1},
+{o:'16.3',f:'Mecano-soudé',n:'Barrette pour ensacheuse petit forma',r:'',c:0,s:4,m:1},
+{o:'16.4',f:'Mecano-soudé',n:'Goulotte pour ensacheur inox',r:'25680-5 YARGUS',c:0,s:1,m:1},
+{o:'16.5',f:'Mecano-soudé',n:'Rondelle pour goulotte',r:'',c:0,s:2,m:1},
+{o:'16.6',f:'Mecano-soudé',n:'Tendeur pour convoyeur a chaine',r:'Bryant 250-12-MS-SF-BP',c:0,s:0,m:1},
+{o:'17.1',f:'Moniteurs',n:'Coffret de commande 663',r:'GSE 663 Mauvais',c:0,s:1,m:1},
+{o:'17.2',f:'Moniteurs',n:'Ecran de pilotage de l\'armoire de commande',r:'GSE 665',c:0,s:3,m:1},
+{o:'17.3',f:'Moniteurs',n:'Ecran de pilotage de l\'armoire de commande PLC',r:'7M17',c:0,s:2,m:1},
+{o:'17.4',f:'Moniteurs',n:'Ecran du groupe electrogene',r:'olympian 273-5025',c:0,s:1,m:1},
+{o:'18.1',f:'Moteur electriques',n:'Moteur des rotovannes marathon',r:'2KW RPM 2000',c:0,s:2,m:1},
+{o:'18.2',f:'Moteur electriques',n:'Moteur electeur leeson Bande a chaine',r:'C4 D17 FK 5KW RPM1750',c:0,s:1,m:1},
+{o:'18.3',f:'Moteur electriques',n:'Moteur electrique leeson Bande mobile',r:'C-182T17FC26-E2,24kW 2000RPM',c:0,s:1,m:1},
+{o:'18.4',f:'Moteur electriques',n:'Moteur electrique leeson machine a coudre',r:'C6T17FC132-2 0,75KW 2000RPM',c:0,s:1,m:1},
+{o:'18.5',f:'Moteur electriques',n:'Moteur electrique weg de la vice convoyeur',r:'W22 NEMA premium 18,5KW RPM 2000',c:0,s:1,m:1},
+{o:'18.6',f:'Moteur electriques',n:'Moteur electrique weg Convoyeur principale',r:'7,5KW 2000RPM',c:0,s:1,m:1},
+{o:'19.1',f:'Palier & Roulement',n:'Bague metalique en bronze',r:'',c:0,s:5,m:1},
+{o:'19.2',f:'Palier & Roulement',n:'Pallier a semelles metaliques',r:'P 210',c:0,s:1,m:1},
+{o:'19.3',f:'Palier & Roulement',n:'Pallier a semelles metaliques',r:'VPS 116',c:0,s:0,m:1},
+{o:'19.4',f:'Palier & Roulement',n:'Pallier a semelles metaliques',r:'VPS 123',c:0,s:0,m:1},
+{o:'19.5',f:'Palier & Roulement',n:'Pallier en tefflon',r:'2 GA',c:0,s:2,m:1},
+{o:'19.6',f:'Palier & Roulement',n:'Pallier metalique pour bande a chaine',r:'SFL 205',c:0,s:2,m:1},
+{o:'19.7',f:'Palier & Roulement',n:'Pallier metalique sur raille',r:'IPTCI TRS 207',c:0,s:2,m:1},
+{o:'19.8',f:'Palier & Roulement',n:'Pallier en tefflon pour vice de melange',r:'D 120',c:20000,s:0,m:1},
+{o:'19.9',f:'Palier & Roulement',n:'Pallier plat en tefflon',r:'FL 204',c:0,s:4,m:1},
+{o:'19.10',f:'Palier & Roulement',n:'Pallier plat en tefflon',r:'SUC 201 8G',c:0,s:2,m:1},
+{o:'19.11',f:'Palier & Roulement',n:'Pallier plat metalique pour bande mobile',r:'FL 207',c:0,s:2,m:1},
+{o:'19.12',f:'Palier & Roulement',n:'Pallier pour vice de melange',r:'FBE 92B*3',c:0,s:1,m:1},
+{o:'20.1',f:'Pneumatique',n:'Buse en bronze',r:'',c:0,s:32,m:8},
+{o:'20.2',f:'Pneumatique',n:'Distributeur d\'aire',r:'VQ4100-4',c:0,s:0,m:1},
+{o:'20.3',f:'Pneumatique',n:'Embous avec reducteur',r:'3/8',c:0,s:14,m:4},
+{o:'20.4',f:'Pneumatique',n:'Embous d\'aire en coude filetés',r:'1/2',c:0,s:1,m:1},
+{o:'20.5',f:'Pneumatique',n:'Embous d\'aire en coude filetés',r:'3/8',c:0,s:4,m:1},
+{o:'20.6',f:'Pneumatique',n:'Embous en bronze',r:'',c:0,s:4,m:1},
+{o:'20.7',f:'Pneumatique',n:'Embous filetés en coude plastique',r:'M4 3/8',c:0,s:0,m:1},
+{o:'20.8',f:'Pneumatique',n:'Embous filetés en galva',r:'',c:0,s:10,m:2},
+{o:'20.9',f:'Pneumatique',n:'Embous metalique avec joint',r:'',c:0,s:9,m:2},
+{o:'20.10',f:'Pneumatique',n:'Embou en coude filété',r:'1/4',c:0,s:11,m:3},
+{o:'20.12',f:'Pneumatique',n:'Pneus pleins pour chariot elevateur electrique Linde',r:'16*6-8',c:0,s:2,m:1},
+{o:'20.13',f:'Pneumatique',n:'Pneus pleins pour chariot hyster 5,5(roue arriere)',r:'21*8-9',c:0,s:2,m:1},
+{o:'20.14',f:'Pneumatique',n:'Pneus pleins pour chariot hyster 5,5(roue avant)',r:'300-15',c:0,s:2,m:1},
+{o:'20.15',f:'Pneumatique',n:'Pneus pour chariot Manitou',r:'365/80 R20',c:0,s:1,m:1},
+{o:'20.16',f:'Pneumatique',n:'Regulateur de pression d\'aire flexiblock (FRL)',r:'R22R - 02 Numatics',c:0,s:4,m:1},
+{o:'20.17',f:'Pneumatique',n:'Union d\'aire SMC en Bronze',r:'0.375',c:0,s:6,m:2},
+{o:'20.18',f:'Pneumatique',n:'Verin pour ensacheuse',r:'JEM ESP 145 PSI',c:0,s:2,m:1},
+{o:'21.1',f:'Pompe',n:'Pompe immergée Grunfoss',r:'modelA 10000025',c:0,s:0,m:1},
+{o:'22.1',f:'Reducteur',n:'Reducteur',r:'GRL-B-826-40R',c:0,s:1,m:1},
+{o:'22.2',f:'Reducteur',n:'Reducteur Convoyeur à chaine',r:'',c:0,s:0,m:1},
+{o:'22.3',f:'Reducteur',n:'Reducteur Rotovanne',r:'',c:0,s:0,m:1},
+{o:'23.1',f:'Securité des hommes',n:'Cache-nez en coquille coton',r:'',c:0,s:3,m:1},
+{o:'23.2',f:'Securité des hommes',n:'Lunettes de securite',r:'',c:0,s:5,m:1},
+{o:'23.3',f:'Securité des hommes',n:'Hanneur ceinture de securité',r:'',c:0,s:2,m:1},
+{o:'24.1',f:'Transporteur',n:'Axe d\'union pour vice',r:'',c:0,s:1,m:1},
+{o:'24.2',f:'Transporteur',n:'Bande pour tapis mobile',r:'YARGUS',c:0,s:0,m:1},
+{o:'24.3',f:'Transporteur',n:'Cardent pour vice',r:'190/3550',c:0,s:1,m:1},
+{o:'24.4',f:'Transporteur',n:'Ceinture pour couvercre de la bande transporteuse',r:'en plastique',c:0,s:10,m:2},
+{o:'24.5',f:'Transporteur',n:'Ceinture pour couvercre de la vice',r:'en plastique',c:0,s:5,m:1},
+{o:'24.6',f:'Transporteur',n:'Rouleau guide',r:'KIT SIRP 28P24WS',c:0,s:10,m:2},
+{o:'24.7',f:'Transporteur',n:'Rouleau guide en arc (berceau)',r:'',c:0,s:3,m:1},
+{o:'24.8',f:'Transporteur',n:'Roulette pour convoyeur a chaine',r:'',c:0,s:4,m:1},
+{o:'25.1',f:'Tuyauterie & materiel de construction',n:'Baches grande forma(tente usine)',r:'',c:0,s:1,m:1},
+{o:'25.2',f:'Tuyauterie & materiel de construction',n:'Baches pour tente usine taille moyen',r:'',c:0,s:14,m:4},
+{o:'25.3',f:'Tuyauterie & materiel de construction',n:'Ceinture & tendeur de la tente',r:'',c:0,s:219,m:55},
+{o:'25.4',f:'Tuyauterie & materiel de construction',n:'Cheville a beton',r:'Ø20',c:0,s:24,m:6},
+{o:'25.5',f:'Tuyauterie & materiel de construction',n:'Cheville a beton',r:'UW L25 l24',c:0,s:4,m:1},
+{o:'25.6',f:'Tuyauterie & materiel de construction',n:'Corde d\'attache pour hangard',r:'',c:0,s:1,m:1},
+{o:'25.7',f:'Tuyauterie & materiel de construction',n:'Corniére en galva',r:'75*50 122cm',c:0,s:3,m:1},
+{o:'25.8',f:'Tuyauterie & materiel de construction',n:'Corniére en galva',r:'536cm',c:0,s:1,m:1},
+{o:'25.9',f:'Tuyauterie & materiel de construction',n:'Corniére en galva petit',r:'613cm',c:0,s:1,m:1},
+{o:'25.10',f:'Tuyauterie & materiel de construction',n:'Corniere en inox',r:'45 170cm',c:0,s:1,m:1},
+{o:'25.11',f:'Tuyauterie & materiel de construction',n:'Corniére en metal acier noir',r:'620cm',c:0,s:1,m:1},
+{o:'25.12',f:'Tuyauterie & materiel de construction',n:'Corniere ordinaire en acier noir',r:'140cm',c:0,s:1,m:1},
+{o:'25.13',f:'Tuyauterie & materiel de construction',n:'Coude en T',r:'Ø60',c:0,s:0,m:1},
+{o:'25.14',f:'Tuyauterie & materiel de construction',n:'Crochet de charpante en galva',r:'',c:0,s:37,m:9},
+{o:'25.15',f:'Tuyauterie & materiel de construction',n:'Crochet de charpante en galva courbé avec accessoire',r:'',c:0,s:15,m:4},
+{o:'25.16',f:'Tuyauterie & materiel de construction',n:'Fer plat en galva',r:'75 115cm',c:0,s:1,m:1},
+{o:'25.17',f:'Tuyauterie & materiel de construction',n:'Fer plat en inox',r:'L104 194cm',c:0,s:4,m:1},
+{o:'25.18',f:'Tuyauterie & materiel de construction',n:'Raccord d\'aire 1/4',r:'',c:0,s:5,m:1},
+{o:'25.19',f:'Tuyauterie & materiel de construction',n:'Raccod d\'aire 3/8',r:'',c:0,s:5,m:1},
+{o:'25.20',f:'Tuyauterie & materiel de construction',n:'Tendeur pour cable métallique',r:'1/2”',c:0,s:2,m:1},
+{o:'25.21',f:'Tuyauterie & materiel de construction',n:'Tire-fil Gardner bender',r:'FTS -65R',c:0,s:1,m:1},
+{o:'25.22',f:'Tuyauterie & materiel de construction',n:'Tire-fort',r:'',c:0,s:1,m:1},
+{o:'25.23',f:'Tuyauterie & materiel de construction',n:'Tube rectangulaire en galva',r:'75*50 442cm',c:0,s:1,m:1},
+{o:'25.24',f:'Tuyauterie & materiel de construction',n:'Tube rectangulaire en galva',r:'75*50 587cm',c:0,s:1,m:1},
+{o:'25.25',f:'Tuyauterie & materiel de construction',n:'Tuyau flexible',r:'',c:0,s:1,m:1},
+{o:'25.26',f:'Tuyauterie & materiel de construction',n:'Tuyau PVC (m)',r:'Ø120',c:0,s:3.4,m:1},
+{o:'25.27',f:'Tuyauterie & materiel de construction',n:'Tuyau PVC (m)',r:'Ø100',c:0,s:1.8,m:1},
+{o:'25.28',f:'Tuyauterie & materiel de construction',n:'Tuyau PVC (m)',r:'Ø60',c:0,s:0,m:1},
+{o:'25.29',f:'Tuyauterie & materiel de construction',n:'Tuyau PVC (m)',r:'Ø30',c:0,s:5.97,m:1},
+{o:'26.1',f:'Divers',n:'Baguette en Inox',r:'2,5/350 MM E308-16',c:0,s:400,m:100},
+{o:'26.2',f:'Divers',n:'Baguette Fonte',r:'2,5/300 mm Apollo',c:0,s:118,m:30},
+{o:'26.3',f:'Divers',n:'Barre de tefflon (cm)',r:'Ø150',c:0,s:35,m:9},
+{o:'26.4',f:'Divers',n:'Boite de peinture a huile',r:'',c:0,s:2,m:1},
+{o:'26.5',f:'Divers',n:'Bouchon en PVC',r:'',c:0,s:7,m:2},
+{o:'26.6',f:'Divers',n:'Boucle',r:'WLL4-3/4T',c:0,s:4,m:1},
+{o:'26.7',f:'Divers',n:'Coliers en plastique',r:'80"',c:0,s:12,m:3},
+{o:'26.8',f:'Divers',n:'Collier Colsonne',r:'N 56 78-101mm',c:0,s:5,m:1},
+{o:'26.9',f:'Divers',n:'Collier Colsonne',r:'N 35 -64mm',c:0,s:6,m:2},
+{o:'26.10',f:'Divers',n:'Courroie moteur convoyeur tapis principal',r:'B 85',c:0,s:7,m:2},
+{o:'26.11',f:'Divers',n:'Epingle',r:'',c:0,s:410,m:102},
+{o:'26.12',f:'Divers',n:'Faux capteur en metal pour le pont bascule',r:'',c:0,s:8,m:2},
+{o:'26.13',f:'Divers',n:'Fer a souder',r:'731-658735',c:0,s:1,m:1},
+{o:'26.14',f:'Divers',n:'Gaines de liaison des tremies d\'ensachage en coton',r:'',c:0,s:2,m:1},
+{o:'26.15',f:'Divers',n:'Gaines de liaison des tremies d\'ensachage en plastiq',r:'',c:0,s:1,m:1},
+{o:'26.16',f:'Divers',n:'Gaines en plastique grand forma',r:'',c:0,s:2,m:1},
+{o:'26.17',f:'Divers',n:'Niveau d\'eau ss frigosud',r:'3/8 Plastiq',c:0,s:1,m:1},
+{o:'26.18',f:'Divers',n:'Couteaux pour ouverture',r:'',c:0,s:1,m:1},
+{o:'26.19',f:'Divers',n:'Ordinateur de bureau (Unité central + clavier = HP) &',r:'(Ecran = SAMSUNG)',c:0,s:0,m:1},
+{o:'8.1',f:'Engins',n:'Perceuse mulwake',r:'CAT.M.5378-20',c:0,s:1,m:1},
+{o:'8.2',f:'Engins',n:'Batterie mulwake',r:'V28',c:0,s:5,m:1},
+{o:'8.3',f:'Engins',n:'Chargeur Dewalt',r:'DW9116 7,2W 18V',c:0,s:1,m:1}
+];
+
+
+const I18N = {
+  fr: {
+    appTitle:'Gestion des pièces de rechange', appSub:'HIPPO Consulting · suivi stock, mouvements et coûts',
+    clientPlaceholder:'Nom du client', ratesBtn:'Taux',
+    navDashboard:'Tableau de bord', navStock:'Stock', navCritique:'Stock critique', navRupture:'Stock épuisé',
+    navOk:'Stock OK', navMouvements:'Mouvements', navHistorique:'Historique', navBilan:'Bilan annuel', navArchives:'Archives',
+    pdfPrint:'Impression PDF', pdfSend:'Envoi PDF', pdfGenerating:'Génération…',
+    chartMonthlyCost:'Coût des sorties par mois', chartStockByFamille:'Valeur du stock par famille', alertsTitle:'Alertes stock',
+    labelSearch:'Recherche', stockSearchPh:"Nom, référence ou n° d'ordre", labelFamille:'Famille', labelStatut:'Statut',
+    statutTous:'Tous', statutRupture:'Rupture', statutCritique:'Critique',
+    btnManageFamilles:'Gérer les familles', btnAddPiece:'+ Nouvelle pièce',
+    stockEditHint:'Cliquez sur un champ (pièce, famille, référence, coût, seuil) pour le modifier, ou sur × pour supprimer une ligne.',
+    critiqueTitle:'Pièces en stock critique', critiqueDesc:'Stock actuel supérieur à zéro mais au niveau ou en dessous du seuil mini défini.',
+    ruptureTitle:'Pièces en stock épuisé', ruptureDesc:'Stock actuel à zéro ou négatif — réapprovisionnement requis.',
+    okTitle:'Pièces en stock OK', okDesc:'Stock actuel au-dessus du seuil critique défini.',
+    tonnageLabel:'Tonnage produit', tonnageHint:'Sert au calcul du coût par tonne de produit (mensuel et annuel, visible dans Bilan annuel).',
+    mvFormTitle:'Saisir un mouvement', labelPiece:'Pièce', pieceSearchPh:'Rechercher une pièce...',
+    labelDate:'Date', labelQuantite:'Quantité', labelMotif:'Motif (optionnel)', btnEntree:'↓ Entrée', btnSortie:'↑ Sortie',
+    mvPeriodTitle:'Mouvements de la période',
+    labelPeriode:'Période', periodeToutes:'Toutes', labelType:'Type', typeEntree:'Entrée', typeSortie:'Sortie',
+    histSearchPh:'Nom de pièce', btnExportCsv:'Exporter CSV',
+    chartSortiesMensuelles:'Sorties mensuelles (pcs)', chartCoutTonne:'Coût par tonne de produit (mensuel)', bilanTableTitle:'Bilan annuel par période',
+    archivesTitle:'Années archivées', archivesDesc:"Chaque année écoulée est archivée automatiquement à l'ouverture de l'application l'année suivante. Cliquez sur une année pour consulter son bilan.",
+    modalNewPieceTitle:'Nouvelle pièce', labelNomPiece:'Nom de la pièce', labelReference:'Référence (optionnel)',
+    labelCoutUnitaire:'Coût unitaire (FCFA)', labelStockInitial:'Stock initial', labelSeuilCritique:'Seuil critique',
+    btnCancel:'Annuler', btnSave:'Enregistrer',
+    modalFamillesTitle:'Gérer les familles', newFamillePh:'Nom de la nouvelle famille', btnAdd:'+ Ajouter', btnClose:'Fermer',
+    modalRatesTitle:'Taux de change', ratesDesc:"1 unité de devise = X FCFA. L'EUR est en principe fixe (parité XOF/EUR) ; le taux USD est indicatif et peut fluctuer — ajustez-le au besoin.",
+    labelRateEur:'1 EUR = ? FCFA', labelRateUsd:'1 USD = ? FCFA',
+    yearBadge:'Année',
+    kpiValeurStock:'Valeur totale du stock', kpiRupture:'Pièces en rupture', kpiCritique:'Pièces en stock critique',
+    kpiSorties:'Sorties', kpiCoutSorties:'Coût sorties', kpiCoutTonne:'Coût / tonne', tonnesProduites:'T produites',
+    tonnageNonSaisi:'Tonnage non saisi (onglet Mouvements)',
+    emptyNoSorties:'Aucune sortie enregistrée pour le moment.', emptyNoAlerts:'Aucune alerte — tous les stocks sont au-dessus du seuil.',
+    moreAlerts:"autre(s) — voir l'onglet Stock.",
+    thNo:'N°', thPiece:'Pièce', thFamille:'Famille', thReference:'Référence', thCoutUnit:'Coût unit.',
+    thStock:'Stock', thSeuilMini:'Seuil mini', thStatut:'Statut', thSeuil:'Seuil',
+    emptyNoMatch:'Aucune pièce ne correspond aux filtres.',
+    countPiecesSur:'pièce(s) sur', countCritique:'pièce(s) en stock critique', countRupture:'pièce(s) en stock épuisé', countOk:'pièce(s) en stock OK',
+    confirmDeletePiece:'Supprimer définitivement la pièce', confirmDeletePiece2:'? Ses mouvements historiques associés seront aussi supprimés. Cette action est irréversible.',
+    famillePieces:'pièce(s)', familleExists:'Une famille porte déjà ce nom.',
+    errFamilleNom:'La famille et le nom de la pièce sont obligatoires.',
+    emptyNoMovements:'Aucun mouvement saisi pour', changerPiece:'Changer',
+    stockActuelLabel:'stock actuel', confirmSortieNegative:'Stock actuel :', confirmSortieNegative2:'. La sortie de', confirmSortieNegative3:'unités passera le stock en négatif. Continuer ?',
+    selectPieceAlert:'Sélectionnez une pièce.',
+    thDate:'Date', thPeriode:'Période', thType:'Type', thQte:'Qté', thCout:'Coût', thMotif:'Motif',
+    typeEntreeLabel:'Entrée', typeSortieLabel:'Sortie', na:'—',
+    emptyNoHistMatch:'Aucun mouvement ne correspond aux filtres.',
+    histSummary1:'mouvement(s) — Entrées :', histSummary2:'pcs · Sorties :', histSummary3:'pcs · Coût des sorties :',
+    kpiValeurStockNow:'Valeur du stock', kpiCoutTotalSorties:'Coût total des sorties', kpiCoutTotalEntrees:'Coût total des entrées',
+    kpiPiecesSortiesAn:'Pièces sorties (année)', kpiCoutMoyenPiece:'Coût moyen / pièce sortie',
+    kpiTonnageAnnuel:'Tonnage annuel produit', kpiCoutTonneAnnuel:'Coût par tonne (année)',
+    thMouvements:'Mouvements', thEntreesPcs:'Entrées (pcs)', thSortiesPcs:'Sorties (pcs)', thCoutEntrees:'Coût entrées',
+    thCoutSorties:'Coût sorties', thCoutParPieceSortie:'Coût / pièce sortie', thTonnage:'Tonnage (T)', thCoutParTonne:'Coût / tonne',
+    totalMoyenneAnnuelle:'Total / moyenne annuelle',
+    emptyNoTonnage:'Aucun tonnage saisi pour le moment (onglet Mouvements).',
+    noArchives:"Aucune année archivée pour le moment. L'archivage se fait automatiquement au changement d'année.",
+    archiveDetailTitle:'Bilan annuel archivé —', archiveLoadError:"Impossible de charger l'archive",
+    pdfError:'La génération du PDF a échoué :', pdfErrorSuffix:'. Vérifiez votre connexion internet (les bibliothèques PDF se chargent depuis un CDN) et réessayez.',
+    pdfLibsMissing:'Bibliothèques PDF non chargées', clientLabel:'Client',
+    ratesInvalid:'Veuillez entrer des taux valides.'
+  },
+  en: {
+    appTitle:'Spare Parts Management', appSub:'HIPPO Consulting · stock, movements and cost tracking',
+    clientPlaceholder:'Client name', ratesBtn:'Rates',
+    navDashboard:'Dashboard', navStock:'Stock', navCritique:'Critical stock', navRupture:'Out of stock',
+    navOk:'Stock OK', navMouvements:'Movements', navHistorique:'History', navBilan:'Annual report', navArchives:'Archives',
+    pdfPrint:'Print PDF', pdfSend:'Send PDF', pdfGenerating:'Generating…',
+    chartMonthlyCost:'Monthly outgoing cost', chartStockByFamille:'Stock value by category', alertsTitle:'Stock alerts',
+    labelSearch:'Search', stockSearchPh:'Name, reference or order number', labelFamille:'Category', labelStatut:'Status',
+    statutTous:'All', statutRupture:'Out of stock', statutCritique:'Critical',
+    btnManageFamilles:'Manage categories', btnAddPiece:'+ New part',
+    stockEditHint:'Click a field (part, category, reference, cost, threshold) to edit it, or × to delete a row.',
+    critiqueTitle:'Parts in critical stock', critiqueDesc:'Current stock above zero but at or below the defined minimum threshold.',
+    ruptureTitle:'Out-of-stock parts', ruptureDesc:'Current stock at zero or negative — restocking required.',
+    okTitle:'Parts in OK stock', okDesc:'Current stock above the defined critical threshold.',
+    tonnageLabel:'Tonnage produced', tonnageHint:'Used to compute the cost per tonne produced (monthly and annual, shown in Annual report).',
+    mvFormTitle:'Record a movement', labelPiece:'Part', pieceSearchPh:'Search for a part...',
+    labelDate:'Date', labelQuantite:'Quantity', labelMotif:'Reason (optional)', btnEntree:'↓ In', btnSortie:'↑ Out',
+    mvPeriodTitle:'Movements for this period',
+    labelPeriode:'Period', periodeToutes:'All', labelType:'Type', typeEntree:'In', typeSortie:'Out',
+    histSearchPh:'Part name', btnExportCsv:'Export CSV',
+    chartSortiesMensuelles:'Monthly outgoing (pcs)', chartCoutTonne:'Cost per tonne produced (monthly)', bilanTableTitle:'Annual report by period',
+    archivesTitle:'Archived years', archivesDesc:'Each elapsed year is archived automatically when the application is opened the following year. Click a year to view its report.',
+    modalNewPieceTitle:'New part', labelNomPiece:'Part name', labelReference:'Reference (optional)',
+    labelCoutUnitaire:'Unit cost (FCFA)', labelStockInitial:'Initial stock', labelSeuilCritique:'Critical threshold',
+    btnCancel:'Cancel', btnSave:'Save',
+    modalFamillesTitle:'Manage categories', newFamillePh:'New category name', btnAdd:'+ Add', btnClose:'Close',
+    modalRatesTitle:'Exchange rates', ratesDesc:'1 currency unit = X FCFA. EUR is fixed in principle (XOF/EUR peg); the USD rate is indicative and may fluctuate — adjust as needed.',
+    labelRateEur:'1 EUR = ? FCFA', labelRateUsd:'1 USD = ? FCFA',
+    yearBadge:'Year',
+    kpiValeurStock:'Total stock value', kpiRupture:'Out-of-stock parts', kpiCritique:'Critical-stock parts',
+    kpiSorties:'Outgoing', kpiCoutSorties:'Outgoing cost', kpiCoutTonne:'Cost / tonne', tonnesProduites:'T produced',
+    tonnageNonSaisi:'Tonnage not entered (Movements tab)',
+    emptyNoSorties:'No outgoing movement recorded yet.', emptyNoAlerts:'No alerts — all stocks are above threshold.',
+    moreAlerts:'more — see the Stock tab.',
+    thNo:'No.', thPiece:'Part', thFamille:'Category', thReference:'Reference', thCoutUnit:'Unit cost',
+    thStock:'Stock', thSeuilMini:'Min threshold', thStatut:'Status', thSeuil:'Threshold',
+    emptyNoMatch:'No part matches the filters.',
+    countPiecesSur:'part(s) out of', countCritique:'part(s) in critical stock', countRupture:'part(s) out of stock', countOk:'part(s) in OK stock',
+    confirmDeletePiece:'Permanently delete part', confirmDeletePiece2:'? Its historical movements will also be deleted. This action is irreversible.',
+    famillePieces:'part(s)', familleExists:'A category already has this name.',
+    errFamilleNom:'Category and part name are required.',
+    emptyNoMovements:'No movement recorded for', changerPiece:'Change',
+    stockActuelLabel:'current stock', confirmSortieNegative:'Current stock:', confirmSortieNegative2:'. Removing', confirmSortieNegative3:'units will make the stock negative. Continue?',
+    selectPieceAlert:'Select a part.',
+    thDate:'Date', thPeriode:'Period', thType:'Type', thQte:'Qty', thCout:'Cost', thMotif:'Reason',
+    typeEntreeLabel:'In', typeSortieLabel:'Out', na:'—',
+    emptyNoHistMatch:'No movement matches the filters.',
+    histSummary1:'movement(s) — In:', histSummary2:'pcs · Out:', histSummary3:'pcs · Outgoing cost:',
+    kpiValeurStockNow:'Stock value', kpiCoutTotalSorties:'Total outgoing cost', kpiCoutTotalEntrees:'Total incoming cost',
+    kpiPiecesSortiesAn:'Parts out (year)', kpiCoutMoyenPiece:'Average cost / part out',
+    kpiTonnageAnnuel:'Annual tonnage produced', kpiCoutTonneAnnuel:'Cost per tonne (year)',
+    thMouvements:'Movements', thEntreesPcs:'In (pcs)', thSortiesPcs:'Out (pcs)', thCoutEntrees:'Incoming cost',
+    thCoutSorties:'Outgoing cost', thCoutParPieceSortie:'Cost / part out', thTonnage:'Tonnage (T)', thCoutParTonne:'Cost / tonne',
+    totalMoyenneAnnuelle:'Annual total / average',
+    emptyNoTonnage:'No tonnage entered yet (Movements tab).',
+    noArchives:'No archived year yet. Archiving happens automatically when the year changes.',
+    archiveDetailTitle:'Archived annual report —', archiveLoadError:'Could not load archive',
+    pdfError:'PDF generation failed:', pdfErrorSuffix:'. Check your internet connection (PDF libraries load from a CDN) and try again.',
+    pdfLibsMissing:'PDF libraries not loaded', clientLabel:'Client',
+    ratesInvalid:'Please enter valid rates.'
+  }
+};
+function t(key){
+  const lang = state.lang || 'fr';
+  return (I18N[lang] && I18N[lang][key]!==undefined) ? I18N[lang][key] : (I18N.fr[key]!==undefined ? I18N.fr[key] : key);
+}
+function applyStaticTranslations(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{ el.placeholder = t(el.dataset.i18nPh); });
+  document.documentElement.lang = (state.lang==='en') ? 'en' : 'fr';
+}
+
+const PERIODS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const PERIOD_MONTHNUM = {Janvier:1,'Février':2,Mars:3,Avril:4,Mai:5,Juin:6,Juillet:7,'Août':8,Septembre:9,Octobre:10,Novembre:11,'Décembre':12};
+const PERIOD_MIGRATION = {
+  Oct:'Octobre', Nov:'Novembre', Dec:'Décembre',
+  Janvier:'Janvier', Fevrier:'Février', Mars:'Mars', Avril:'Avril', Mai:'Mai',
+  Juin:'Juin', Juillet:'Juillet', 'Août':'Août', Sept:'Septembre'
+};
+
+/* ---------- Storage abstraction ----------
+   Uses window.storage (Claude.ai artifacts) when available; falls back to
+   localStorage so the app also works fully offline as an installed PWA. */
+const USE_CLAUDE_STORAGE = (typeof window!=='undefined' && !!window.storage);
+async function storageGet(key, shared){
+  if(USE_CLAUDE_STORAGE) return await window.storage.get(key, shared);
+  const raw = localStorage.getItem('hippo_pdr_'+key);
+  if(raw===null) throw new Error('not found');
+  return {key, value:raw, shared};
+}
+async function storageSet(key, value, shared){
+  if(USE_CLAUDE_STORAGE) return await window.storage.set(key, value, shared);
+  localStorage.setItem('hippo_pdr_'+key, value);
+  return {key, value, shared};
+}
+
+let CATALOGUE = [];
+let MOUVEMENTS = [];
+let FAMILLES = [];
+let TONNAGE = {};
+let RATES = {USD:610, EUR:655.957};
+let META = {activeYear:new Date().getFullYear()};
+let state = {
+  view:'dashboard',
+  periodDash: PERIODS[0],
+  periodMov: PERIODS[0],
+  selectedPieceOrdre: null,
+  editingSeuils:{},
+  currency:'FCFA',
+  lang:'fr'
+};
+
+function fmt(n){ return Math.round(n).toLocaleString('fr-FR'); }
+function fmtFCFA(n){ return fmt(n) + ' F'; }
+function currencySymbol(){ return state.currency==='FCFA' ? 'FCFA' : (state.currency==='EUR' ? '€' : '$'); }
+function convertFromFCFA(n){
+  if(state.currency==='FCFA') return n;
+  const rate = state.currency==='EUR' ? RATES.EUR : RATES.USD;
+  return n / (rate||1);
+}
+function fmtMoney(n){
+  const v = convertFromFCFA(n);
+  if(state.currency==='FCFA') return fmt(v) + ' FCFA';
+  return v.toLocaleString('fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' ' + currencySymbol();
+}
+
+function stockActuel(o){
+  const p = CATALOGUE.find(x=>x.o===o);
+  if(!p) return 0;
+  let s = p.s;
+  for(const m of MOUVEMENTS){
+    if(m.o!==o) continue;
+    if(m.type==='entree') s += m.qte;
+    else s -= m.qte;
+  }
+  return s;
+}
+function statutStock(p){
+  const s = stockActuel(p.o);
+  if(s<=0) return 'rupture';
+  if(s<=p.m) return 'critique';
+  return 'ok';
+}
+function statutLabel(s){ return s==='rupture'?t('statutRupture'):s==='critique'?t('statutCritique'):'OK'; }
+
+function periodDateRange(period){
+  const y = META.activeYear, mo = PERIOD_MONTHNUM[period];
+  const start = new Date(y,mo-1,1);
+  const end = new Date(y,mo,0);
+  return {start,end};
+}
+function todayISOForPeriod(period){
+  const {start,end} = periodDateRange(period);
+  const now = new Date();
+  if(now>=start && now<=end) return now.toISOString().slice(0,10);
+  return start.toISOString().slice(0,10);
+}
+function currentDefaultPeriod(){
+  const now = new Date();
+  for(const p of PERIODS){
+    const {start,end} = periodDateRange(p);
+    if(now>=start && now<=end) return p;
+  }
+  return PERIODS[0];
+}
+
+async function loadData(){
+  try{
+    const r = await storageGet('catalogue', true);
+    CATALOGUE = JSON.parse(r.value);
+  }catch(e){
+    CATALOGUE = SEED_PIECES.map(p=>({o:p.o,f:p.f,n:p.n,r:p.r,c:p.c,s:p.s,m:p.m}));
+    try{ await storageSet('catalogue', JSON.stringify(CATALOGUE), true); }catch(e2){}
+  }
+  try{
+    const r2 = await storageGet('mouvements', true);
+    MOUVEMENTS = JSON.parse(r2.value);
+  }catch(e){
+    MOUVEMENTS = [];
+    try{ await storageSet('mouvements', JSON.stringify(MOUVEMENTS), true); }catch(e2){}
+  }
+  let migrated = false;
+  MOUVEMENTS.forEach(m=>{
+    if(PERIOD_MIGRATION[m.periode] && PERIOD_MIGRATION[m.periode]!==m.periode){
+      m.periode = PERIOD_MIGRATION[m.periode];
+      migrated = true;
+    }
+  });
+  if(migrated) await saveMouvements();
+
+  try{
+    const r3 = await storageGet('meta', true);
+    META = JSON.parse(r3.value);
+  }catch(e){
+    META = {activeYear:new Date().getFullYear()};
+    try{ await storageSet('meta', JSON.stringify(META), true); }catch(e2){}
+  }
+
+  try{
+    const r4 = await storageGet('familles', true);
+    FAMILLES = JSON.parse(r4.value);
+  }catch(e){
+    FAMILLES = [];
+  }
+  const derived = new Set(CATALOGUE.map(p=>p.f));
+  let famChanged = false;
+  derived.forEach(f=>{ if(f && !FAMILLES.includes(f)){ FAMILLES.push(f); famChanged=true; } });
+  if(FAMILLES.length===0 || famChanged){ FAMILLES.sort(); await saveFamilles(); }
+
+  try{
+    const r5 = await storageGet('tonnage', true);
+    TONNAGE = JSON.parse(r5.value);
+  }catch(e){
+    TONNAGE = {};
+    try{ await storageSet('tonnage', JSON.stringify(TONNAGE), true); }catch(e2){}
+  }
+
+  try{
+    const r6 = await storageGet('rates', true);
+    RATES = JSON.parse(r6.value);
+  }catch(e){
+    RATES = {USD:610, EUR:655.957};
+    try{ await storageSet('rates', JSON.stringify(RATES), true); }catch(e2){}
+  }
+}
+async function saveCatalogue(){
+  try{ await storageSet('catalogue', JSON.stringify(CATALOGUE), true); }catch(e){}
+}
+async function saveMouvements(){
+  try{ await storageSet('mouvements', JSON.stringify(MOUVEMENTS), true); }catch(e){}
+}
+async function saveMeta(){
+  try{ await storageSet('meta', JSON.stringify(META), true); }catch(e){}
+}
+async function saveFamilles(){
+  try{ await storageSet('familles', JSON.stringify(FAMILLES), true); }catch(e){}
+}
+async function saveTonnage(){
+  try{ await storageSet('tonnage', JSON.stringify(TONNAGE), true); }catch(e){}
+}
+async function saveRates(){
+  try{ await storageSet('rates', JSON.stringify(RATES), true); }catch(e){}
+}
+
+async function archiveElapsedYearIfNeeded(){
+  const realYear = new Date().getFullYear();
+  if(realYear <= META.activeYear) return;
+  const snapshotCatalogue = JSON.parse(JSON.stringify(CATALOGUE));
+  const snapshotMovements = JSON.parse(JSON.stringify(MOUVEMENTS));
+  const snapshotTonnage = JSON.parse(JSON.stringify(TONNAGE));
+  const archiveKey = 'archive_'+META.activeYear;
+  try{
+    await storageSet(archiveKey, JSON.stringify({
+      year:META.activeYear, catalogue:snapshotCatalogue, movements:snapshotMovements, tonnage:snapshotTonnage, archivedAt:Date.now()
+    }), true);
+    let idx = [];
+    try{ const r = await storageGet('archive_index', true); idx = JSON.parse(r.value); }catch(e){ idx = []; }
+    if(!idx.includes(META.activeYear)){ idx.push(META.activeYear); await storageSet('archive_index', JSON.stringify(idx), true); }
+    CATALOGUE.forEach(p=>{ p.s = stockActuel(p.o); });
+    MOUVEMENTS = [];
+    TONNAGE = {};
+    META.activeYear = realYear;
+    await saveCatalogue();
+    await saveMouvements();
+    await saveTonnage();
+    await saveMeta();
+  }catch(e){ console.error('Archivage annuel échoué', e); }
+}
+
+function familles(){
+  return FAMILLES.slice().sort((a,b)=>a.localeCompare(b));
+}
+
+function renderPeriodStrip(containerId, activePeriod, onSelect){
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  PERIODS.forEach(p=>{
+    const b = document.createElement('div');
+    b.className = 'period-tab' + (p===activePeriod ? ' active':'');
+    b.textContent = p;
+    b.onclick = ()=>onSelect(p);
+    el.appendChild(b);
+  });
+}
+
+function renderNav(){
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.view===state.view);
+  });
+  document.querySelectorAll('.view').forEach(v=>{
+    v.classList.toggle('active', v.id==='view-'+state.view);
+  });
+}
+
+function renderDashboard(){
+  renderPeriodStrip('period-strip-dashboard', state.periodDash, (p)=>{
+    state.periodDash = p; renderDashboard();
+  });
+  document.getElementById('campagne-badge').textContent = t('yearBadge') + ' ' + META.activeYear;
+
+  const periodMoves = MOUVEMENTS.filter(m=>m.periode===state.periodDash);
+  const sorties = periodMoves.filter(m=>m.type==='sortie');
+  const entrees = periodMoves.filter(m=>m.type==='entree');
+  const coutSorties = sorties.reduce((sum,m)=>{
+    const p = CATALOGUE.find(x=>x.o===m.o);
+    return sum + (p? p.c*m.qte : 0);
+  },0);
+  const nbPiecesSorties = sorties.reduce((s,m)=>s+m.qte,0);
+
+  let valeurStock = 0, nbRupture=0, nbCritique=0;
+  CATALOGUE.forEach(p=>{
+    const s = stockActuel(p.o);
+    valeurStock += Math.max(0,s)*p.c;
+    const st = statutStock(p);
+    if(st==='rupture') nbRupture++;
+    else if(st==='critique') nbCritique++;
+  });
+
+  const tonnageMois = TONNAGE[state.periodDash] || 0;
+  const coutParTonneMois = tonnageMois>0 ? coutSorties/tonnageMois : 0;
+
+  const kpi = document.getElementById('kpi-grid');
+  kpi.innerHTML = `
+    <div class="kpi k-accent">
+      <p class="kpi-label">${t('kpiValeurStock')}</p>
+      <p class="kpi-value">${fmtMoney(valeurStock)}</p>
+    </div>
+    <div class="kpi k-danger">
+      <p class="kpi-label">${t('kpiRupture')}</p>
+      <p class="kpi-value">${nbRupture}</p>
+    </div>
+    <div class="kpi k-warn">
+      <p class="kpi-label">${t('kpiCritique')}</p>
+      <p class="kpi-value">${nbCritique}</p>
+    </div>
+    <div class="kpi k-ok">
+      <p class="kpi-label">${t('kpiSorties')} · ${state.periodDash}</p>
+      <p class="kpi-value">${nbPiecesSorties}<span class="unit">pcs</span></p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">${t('kpiCoutSorties')} · ${state.periodDash}</p>
+      <p class="kpi-value">${fmtMoney(coutSorties)}</p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">${t('kpiCoutTonne')} · ${state.periodDash}</p>
+      <p class="kpi-value">${tonnageMois>0 ? fmtMoney(coutParTonneMois) : '—'}</p>
+      <p class="foot-note" style="margin-top:4px;">${tonnageMois>0 ? tonnageMois+' '+t('tonnesProduites') : t('tonnageNonSaisi')}</p>
+    </div>
+  `;
+
+  const monthlyCosts = PERIODS.map(p=>{
+    const s = MOUVEMENTS.filter(m=>m.periode===p && m.type==='sortie');
+    return s.reduce((sum,m)=>{
+      const pc = CATALOGUE.find(x=>x.o===m.o);
+      return sum + (pc? pc.c*m.qte : 0);
+    },0);
+  });
+  const maxCost = Math.max(1,...monthlyCosts);
+  const mc = document.getElementById('monthly-chart');
+  if(monthlyCosts.every(v=>v===0)){
+    mc.innerHTML = '<p class="empty">'+t('emptyNoSorties')+'</p>';
+  } else {
+    mc.innerHTML = PERIODS.map((p,i)=>`
+      <div class="bar-row">
+        <div class="bar-label">${p}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(monthlyCosts[i]/maxCost*100).toFixed(1)}%"></div></div>
+        <div class="bar-val">${fmtMoney(monthlyCosts[i])}</div>
+      </div>`).join('');
+  }
+
+  const famVals = {};
+  CATALOGUE.forEach(p=>{
+    const s = Math.max(0,stockActuel(p.o));
+    famVals[p.f] = (famVals[p.f]||0) + s*p.c;
+  });
+  const famSorted = Object.entries(famVals).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxFam = Math.max(1,...famSorted.map(x=>x[1]));
+  const fc = document.getElementById('famille-chart');
+  fc.innerHTML = famSorted.map(([f,v])=>`
+    <div class="bar-row">
+      <div class="bar-label" title="${escHtml(f)}">${escHtml(f)}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(v/maxFam*100).toFixed(1)}%; background:var(--entree);"></div></div>
+      <div class="bar-val">${fmtMoney(v)}</div>
+    </div>`).join('');
+
+  const alerts = CATALOGUE.filter(p=>statutStock(p)!=='ok').sort((a,b)=>stockActuel(a.o)-stockActuel(b.o));
+  const at = document.getElementById('alerts-table');
+  if(alerts.length===0){
+    at.innerHTML = '<p class="empty">'+t('emptyNoAlerts')+'</p>';
+  } else {
+    at.innerHTML = `<table><thead><tr><th>${t('thPiece')}</th><th class="fam-tag">${t('thFamille')}</th><th class="num">${t('thStock')}</th><th class="num">${t('thSeuil')}</th><th>${t('thStatut')}</th></tr></thead><tbody>
+      ${alerts.slice(0,15).map(p=>{
+        const s = stockActuel(p.o); const st = statutStock(p);
+        return `<tr><td>${escHtml(p.n)}</td><td class="fam-tag">${escHtml(p.f)}</td><td class="num">${s}</td><td class="num">${p.m}</td><td><span class="badge badge-${st}">${statutLabel(st)}</span></td></tr>`;
+      }).join('')}
+    </tbody></table>` + (alerts.length>15 ? `<p class="foot-note">+ ${alerts.length-15} ${t('moreAlerts')}</p>` : '');
+  }
+}
+
+function escHtml(s){
+  if(s===null||s===undefined) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+let stockFilterState = {search:'', famille:'', statut:''};
+function renderStockFamilleFilter(){
+  const sel = document.getElementById('stock-famille-filter');
+  sel.innerHTML = `<option value="">${t('statutTous')} ${t('labelFamille').toLowerCase()}</option>` + familles().map(f=>`<option value="${escHtml(f)}">${escHtml(f)}</option>`).join('');
+}
+function renderStock(){
+  renderStockFamilleFilter();
+  document.getElementById('stock-famille-filter').value = stockFilterState.famille;
+  document.getElementById('stock-statut-filter').value = stockFilterState.statut;
+  document.getElementById('stock-search').value = stockFilterState.search;
+  paintStockTable();
+}
+function buildEditableStockTable(rows){
+  if(rows.length===0){
+    return '<p class="empty">'+t('emptyNoMatch')+'</p>';
+  }
+  return `<table><thead><tr>
+    <th>${t('thNo')}</th><th>${t('thPiece')}</th><th>${t('thFamille')}</th><th>${t('thReference')}</th>
+    <th class="num">${t('thCoutUnit')}</th><th class="num">${t('thStock')}</th><th class="num">${t('thSeuilMini')}</th><th>${t('thStatut')}</th><th></th>
+  </tr></thead><tbody>
+  ${rows.map(p=>{
+    const s = stockActuel(p.o); const st = statutStock(p);
+    return `<tr data-ordre="${escHtml(p.o)}">
+      <td class="num">${escHtml(p.o)}</td>
+      <td><input type="text" data-field="n" value="${escHtml(p.n)}"></td>
+      <td><select data-field="f">${familles().map(f=>`<option value="${escHtml(f)}" ${f===p.f?'selected':''}>${escHtml(f)}</option>`).join('')}</select></td>
+      <td><input type="text" data-field="r" value="${escHtml(p.r)}" placeholder="—"></td>
+      <td class="num"><input type="number" min="0" data-field="c" value="${p.c}"></td>
+      <td class="num">${s}</td>
+      <td class="num"><input type="number" min="0" data-field="m" value="${p.m}"></td>
+      <td><span class="badge badge-${st}">${statutLabel(st)}</span></td>
+      <td><button class="mov-del" data-del-ordre="${escHtml(p.o)}" title="Supprimer cette pièce">×</button></td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>`;
+}
+function bindEditableStockTable(wrap, onAfterSave){
+  wrap.querySelectorAll('[data-field]').forEach(inp=>{
+    const evt = inp.tagName==='SELECT' ? 'change' : 'change';
+    inp.addEventListener(evt, async (e)=>{
+      const tr = e.target.closest('tr');
+      const o = tr.dataset.ordre;
+      const field = e.target.dataset.field;
+      const p = CATALOGUE.find(x=>x.o===o);
+      if(!p) return;
+      if(field==='n'){ p.n = e.target.value.trim() || p.n; }
+      else if(field==='r'){ p.r = e.target.value.trim(); }
+      else if(field==='f'){ p.f = e.target.value; }
+      else if(field==='c'){ p.c = Math.max(0, parseFloat(e.target.value)||0); }
+      else if(field==='m'){ p.m = Math.max(0, parseInt(e.target.value)||0); }
+      await saveCatalogue();
+      if(onAfterSave) onAfterSave();
+      if(state.view==='dashboard') renderDashboard();
+    });
+  });
+  wrap.querySelectorAll('[data-del-ordre]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const o = btn.dataset.delOrdre;
+      const p = CATALOGUE.find(x=>x.o===o);
+      if(!p) return;
+      if(!confirm(`${t('confirmDeletePiece')} "${p.n}" ${t('confirmDeletePiece2')}`)) return;
+      CATALOGUE = CATALOGUE.filter(x=>x.o!==o);
+      MOUVEMENTS = MOUVEMENTS.filter(m=>m.o!==o);
+      await saveCatalogue();
+      await saveMouvements();
+      if(onAfterSave) onAfterSave();
+      if(state.view==='dashboard') renderDashboard();
+    });
+  });
+}
+
+function paintStockTable(){
+  const q = stockFilterState.search.trim().toLowerCase();
+  let rows = CATALOGUE.filter(p=>{
+    if(stockFilterState.famille && p.f!==stockFilterState.famille) return false;
+    if(q && !( (p.n||'').toLowerCase().includes(q) || (p.r||'').toLowerCase().includes(q) || (p.o||'').toLowerCase().includes(q) )) return false;
+    if(stockFilterState.statut && statutStock(p)!==stockFilterState.statut) return false;
+    return true;
+  });
+  rows.sort((a,b)=> a.f.localeCompare(b.f) || a.o.localeCompare(b.o,undefined,{numeric:true}));
+  document.getElementById('stock-count').textContent = rows.length + ' ' + t('countPiecesSur') + ' ' + CATALOGUE.length;
+  const wrap = document.getElementById('stock-table-wrap');
+  wrap.innerHTML = buildEditableStockTable(rows);
+  bindEditableStockTable(wrap, paintStockTable);
+}
+
+function paintCritiqueTable(){
+  const rows = CATALOGUE.filter(p=>statutStock(p)==='critique')
+    .sort((a,b)=> stockActuel(a.o)-stockActuel(b.o));
+  document.getElementById('critique-count').textContent = rows.length + ' ' + t('countCritique');
+  const wrap = document.getElementById('critique-table-wrap');
+  wrap.innerHTML = buildEditableStockTable(rows);
+  bindEditableStockTable(wrap, paintCritiqueTable);
+}
+
+function paintRuptureTable(){
+  const rows = CATALOGUE.filter(p=>statutStock(p)==='rupture')
+    .sort((a,b)=> a.f.localeCompare(b.f) || a.o.localeCompare(b.o,undefined,{numeric:true}));
+  document.getElementById('rupture-count').textContent = rows.length + ' ' + t('countRupture');
+  const wrap = document.getElementById('rupture-table-wrap');
+  wrap.innerHTML = buildEditableStockTable(rows);
+  bindEditableStockTable(wrap, paintRuptureTable);
+}
+
+function renderFamillesModalList(){
+  const wrap = document.getElementById('familles-list');
+  const fams = familles();
+  if(fams.length===0){
+    wrap.innerHTML = '<p class="empty">'+(state.lang==='en'?'No category yet.':'Aucune famille pour le moment.')+'</p>';
+    return;
+  }
+  wrap.innerHTML = fams.map(f=>{
+    const count = CATALOGUE.filter(p=>p.f===f).length;
+    return `<div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+      <input type="text" data-old-famille="${escHtml(f)}" value="${escHtml(f)}" style="flex:1;">
+      <span class="foot-note" style="white-space:nowrap;">${count} ${t('famillePieces')}</span>
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('[data-old-famille]').forEach(inp=>{
+    inp.addEventListener('change', async (e)=>{
+      const oldName = e.target.dataset.oldFamille;
+      const newName = e.target.value.trim();
+      if(!newName || newName===oldName) { e.target.value = oldName; return; }
+      if(FAMILLES.some(f=>f.toLowerCase()===newName.toLowerCase() && f!==oldName)){
+        alert(t('familleExists'));
+        e.target.value = oldName;
+        return;
+      }
+      const idx = FAMILLES.indexOf(oldName);
+      if(idx>=0) FAMILLES[idx] = newName;
+      CATALOGUE.forEach(p=>{ if(p.f===oldName) p.f = newName; });
+      await saveFamilles();
+      await saveCatalogue();
+      renderFamillesModalList();
+      if(state.view==='stock') paintStockTable();
+      if(state.view==='dashboard') renderDashboard();
+    });
+  });
+}
+function openFamillesModal(){
+  document.getElementById('new-famille-input').value = '';
+  renderFamillesModalList();
+  document.getElementById('familles-modal-overlay').style.display='flex';
+}
+function closeFamillesModal(){
+  document.getElementById('familles-modal-overlay').style.display='none';
+}
+async function addFamille(){
+  const input = document.getElementById('new-famille-input');
+  const name = input.value.trim();
+  if(!name) return;
+  if(FAMILLES.some(f=>f.toLowerCase()===name.toLowerCase())){
+    alert('Cette famille existe déjà.');
+    return;
+  }
+  FAMILLES.push(name);
+  await saveFamilles();
+  input.value = '';
+  renderFamillesModalList();
+}
+
+function openAddPieceModal(){
+  document.getElementById('np-famille-list').innerHTML = familles().map(f=>`<option value="${escHtml(f)}">`).join('');
+  document.getElementById('np-famille').value='';
+  document.getElementById('np-nom').value='';
+  document.getElementById('np-ref').value='';
+  document.getElementById('np-cout').value=0;
+  document.getElementById('np-stock').value=0;
+  document.getElementById('np-seuil').value=1;
+  document.getElementById('np-error').style.display='none';
+  document.getElementById('modal-overlay').style.display='flex';
+  document.getElementById('np-famille').focus();
+}
+function closeAddPieceModal(){
+  document.getElementById('modal-overlay').style.display='none';
+}
+async function saveNewPiece(){
+  const fam = document.getElementById('np-famille').value.trim();
+  const nom = document.getElementById('np-nom').value.trim();
+  const ref = document.getElementById('np-ref').value.trim();
+  const cout = Math.max(0, parseFloat(document.getElementById('np-cout').value)||0);
+  const stock = Math.max(0, parseInt(document.getElementById('np-stock').value)||0);
+  const seuil = Math.max(0, parseInt(document.getElementById('np-seuil').value)||0);
+  const errEl = document.getElementById('np-error');
+  if(!fam || !nom){
+    errEl.textContent = t('errFamilleNom');
+    errEl.style.display='block';
+    return;
+  }
+  const existingInFam = CATALOGUE.filter(p=>p.f.trim().toLowerCase()===fam.toLowerCase());
+  const famIndex = existingInFam.length>0 ? existingInFam[0].o.split('.')[0] : String(Math.max(0,...CATALOGUE.map(p=>parseInt(p.o.split('.')[0])||0))+1);
+  let sub = 1;
+  const used = new Set(CATALOGUE.filter(p=>p.o.startsWith(famIndex+'.')).map(p=>p.o));
+  while(used.has(famIndex+'.'+sub)) sub++;
+  const ordre = famIndex+'.'+sub;
+  CATALOGUE.push({o:ordre, f:fam, n:nom, r:ref, c:cout, s:stock, m:seuil||Math.max(1,Math.round(stock*0.25))});
+  await saveCatalogue();
+  closeAddPieceModal();
+  paintStockTable();
+  if(state.view==='dashboard') renderDashboard();
+}
+
+function renderMovementsView(){
+  renderPeriodStrip('period-strip-mouvements', state.periodMov, (p)=>{
+    state.periodMov = p;
+    document.getElementById('mv-date').value = todayISOForPeriod(p);
+    renderMovementsView();
+  });
+  const {start,end} = periodDateRange(state.periodMov);
+  const dInput = document.getElementById('mv-date');
+  dInput.min = start.toISOString().slice(0,10);
+  dInput.max = end.toISOString().slice(0,10);
+  if(!dInput.value) dInput.value = todayISOForPeriod(state.periodMov);
+  document.getElementById('mv-tonnage-label').textContent = 'Tonnage produit — ' + state.periodMov;
+  document.getElementById('mv-tonnage').value = TONNAGE[state.periodMov] || '';
+  paintPeriodMovements();
+}
+async function saveTonnageForCurrentPeriod(){
+  const val = Math.max(0, parseFloat(document.getElementById('mv-tonnage').value)||0);
+  if(val>0) TONNAGE[state.periodMov] = val;
+  else delete TONNAGE[state.periodMov];
+  await saveTonnage();
+  if(state.view==='dashboard') renderDashboard();
+}
+function paintPeriodMovements(){
+  const list = MOUVEMENTS.filter(m=>m.periode===state.periodMov).sort((a,b)=>b.ts-a.ts);
+  const el = document.getElementById('period-movements');
+  if(list.length===0){
+    el.innerHTML = '<p class="empty">'+t('emptyNoMovements')+' '+state.periodMov+'.</p>';
+    return;
+  }
+  el.innerHTML = list.map(m=>{
+    const p = CATALOGUE.find(x=>x.o===m.o);
+    return `<div class="mov-item">
+      <span class="mov-date">${m.date.slice(5)}</span>
+      <span class="badge badge-${m.type}" style="width:56px;text-align:center;">${m.type==='entree'?t('typeEntreeLabel'):t('typeSortieLabel')}</span>
+      <span class="mov-name">${escHtml(p?p.n:m.o)}${m.motif?` <span class="fam-tag">— ${escHtml(m.motif)}</span>`:''}</span>
+      <span class="mov-qty">${m.type==='entree'?'+':'-'}${m.qte}</span>
+      <button class="mov-del" data-id="${m.id}" title="Supprimer">×</button>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.mov-del').forEach(b=>{
+    b.addEventListener('click', async ()=>{
+      const id = b.dataset.id;
+      MOUVEMENTS = MOUVEMENTS.filter(m=>String(m.id)!==id);
+      await saveMouvements();
+      paintPeriodMovements();
+      if(state.view==='dashboard') renderDashboard();
+    });
+  });
+}
+
+function setupAutocomplete(){
+  const input = document.getElementById('mv-piece-search');
+  const list = document.getElementById('ac-list');
+  input.addEventListener('input', ()=>{
+    const q = input.value.trim().toLowerCase();
+    if(q.length<2){ list.style.display='none'; return; }
+    const matches = CATALOGUE.filter(p=> (p.n||'').toLowerCase().includes(q) || (p.r||'').toLowerCase().includes(q) || p.o.toLowerCase().includes(q)).slice(0,20);
+    if(matches.length===0){ list.innerHTML = '<div class="ac-item" style="color:var(--ink-faint);">'+(state.lang==='en'?'No results':'Aucun résultat')+'</div>'; list.style.display='block'; return; }
+    list.innerHTML = matches.map(p=>`<div class="ac-item" data-o="${escHtml(p.o)}">${escHtml(p.n)} <span class="ac-ref">${escHtml(p.f)}${p.r?' · '+escHtml(p.r):''}</span></div>`).join('');
+    list.style.display='block';
+    list.querySelectorAll('.ac-item[data-o]').forEach(it=>{
+      it.addEventListener('click', ()=>{
+        selectPiece(it.dataset.o);
+        list.style.display='none';
+      });
+    });
+  });
+  document.addEventListener('click', (e)=>{
+    if(!document.getElementById('piece-autocomplete').contains(e.target)) list.style.display='none';
+  });
+}
+function selectPiece(o){
+  state.selectedPieceOrdre = o;
+  const p = CATALOGUE.find(x=>x.o===o);
+  const box = document.getElementById('mv-selected-piece');
+  if(!p){ box.style.display='none'; return; }
+  document.getElementById('mv-piece-search').value = '';
+  box.style.display='block';
+  const s = stockActuel(o);
+  box.innerHTML = `<div style="background:var(--surface-2); border-radius:7px; padding:8px 10px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center;">
+    <span><strong>${escHtml(p.n)}</strong><br><span class="fam-tag">${escHtml(p.f)} · ${t('stockActuelLabel')} : ${s}</span></span>
+    <button class="mov-del" id="clear-piece" title="${t('changerPiece')}">×</button>
+  </div>`;
+  document.getElementById('clear-piece').addEventListener('click', ()=>{ state.selectedPieceOrdre=null; box.style.display='none'; });
+}
+
+async function recordMovement(type){
+  if(!state.selectedPieceOrdre){ alert(t('selectPieceAlert')); return; }
+  const qte = Math.max(1, parseInt(document.getElementById('mv-qty').value)||1);
+  const date = document.getElementById('mv-date').value || todayISOForPeriod(state.periodMov);
+  const motif = document.getElementById('mv-motif').value.trim();
+  if(type==='sortie'){
+    const s = stockActuel(state.selectedPieceOrdre);
+    if(qte>s){
+      if(!confirm(`${t('confirmSortieNegative')} ${s}${t('confirmSortieNegative2')} ${qte} ${t('confirmSortieNegative3')}`)) return;
+    }
+  }
+  MOUVEMENTS.push({id:Date.now()+Math.random(), o:state.selectedPieceOrdre, date, periode:state.periodMov, type, qte, motif, ts:Date.now()});
+  await saveMouvements();
+  document.getElementById('mv-qty').value = 1;
+  document.getElementById('mv-motif').value = '';
+  selectPiece(state.selectedPieceOrdre);
+  paintPeriodMovements();
+  if(state.view==='dashboard') renderDashboard();
+}
+
+let histFilterState = {periode:'', famille:'', type:'', search:''};
+function renderHistFilters(){
+  const psel = document.getElementById('hist-periode-filter');
+  psel.innerHTML = '<option value="">Toutes périodes</option>' + PERIODS.map(p=>`<option value="${p}">${p}</option>`).join('');
+  psel.value = histFilterState.periode;
+  const fsel = document.getElementById('hist-famille-filter');
+  fsel.innerHTML = '<option value="">Toutes familles</option>' + familles().map(f=>`<option value="${escHtml(f)}">${escHtml(f)}</option>`).join('');
+  fsel.value = histFilterState.famille;
+  document.getElementById('hist-type-filter').value = histFilterState.type;
+  document.getElementById('hist-search').value = histFilterState.search;
+}
+function paintHistTable(){
+  const q = histFilterState.search.trim().toLowerCase();
+  let rows = MOUVEMENTS.filter(m=>{
+    const p = CATALOGUE.find(x=>x.o===m.o);
+    if(histFilterState.periode && m.periode!==histFilterState.periode) return false;
+    if(histFilterState.famille && (!p || p.f!==histFilterState.famille)) return false;
+    if(histFilterState.type && m.type!==histFilterState.type) return false;
+    if(q && !(p && p.n.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a,b)=>b.ts-a.ts);
+
+  let totEntree=0,totSortie=0,coutSortie=0;
+  rows.forEach(m=>{
+    const p = CATALOGUE.find(x=>x.o===m.o);
+    if(m.type==='entree') totEntree+=m.qte;
+    else { totSortie+=m.qte; coutSortie += p? p.c*m.qte:0; }
+  });
+  document.getElementById('hist-summary').textContent =
+    `${rows.length} ${t('histSummary1')} ${totEntree} ${t('histSummary2')} ${totSortie} ${t('histSummary3')} ${fmtMoney(coutSortie)}`;
+
+  const wrap = document.getElementById('hist-table-wrap');
+  if(rows.length===0){
+    wrap.innerHTML = '<p class="empty">'+t('emptyNoHistMatch')+'</p>';
+    return;
+  }
+  wrap.innerHTML = `<table><thead><tr>
+    <th>${t('thDate')}</th><th>${t('thPeriode')}</th><th>${t('thType')}</th><th>${t('thPiece')}</th><th class="fam-tag">${t('thFamille')}</th><th class="num">${t('thQte')}</th><th class="num">${t('thCout')}</th><th>${t('thMotif')}</th><th></th>
+  </tr></thead><tbody>
+  ${rows.map(m=>{
+    const p = CATALOGUE.find(x=>x.o===m.o);
+    const cout = p? p.c*m.qte : 0;
+    return `<tr>
+      <td class="fam-tag">${m.date}</td>
+      <td class="fam-tag">${m.periode}</td>
+      <td><span class="badge badge-${m.type}">${m.type==='entree'?t('typeEntreeLabel'):t('typeSortieLabel')}</span></td>
+      <td>${escHtml(p?p.n:m.o)}</td>
+      <td class="fam-tag">${escHtml(p?p.f:'')}</td>
+      <td class="num">${m.qte}</td>
+      <td class="num">${m.type==='sortie'?fmtMoney(cout):'—'}</td>
+      <td class="fam-tag">${escHtml(m.motif)||'—'}</td>
+      <td><button class="mov-del" data-id="${m.id}" title="Supprimer">×</button></td>
+    </tr>`;
+  }).join('')}
+  </tbody></table>`;
+  wrap.querySelectorAll('.mov-del').forEach(b=>{
+    b.addEventListener('click', async ()=>{
+      MOUVEMENTS = MOUVEMENTS.filter(m=>String(m.id)!==b.dataset.id);
+      await saveMouvements();
+      paintHistTable();
+      if(state.view==='dashboard') renderDashboard();
+    });
+  });
+}
+function exportCSV(){
+  const rows = [['Date','Periode','Type','Ordre','Piece','Famille','Reference','Quantite','Cout_unitaire','Cout_total','Motif']];
+  MOUVEMENTS.slice().sort((a,b)=>a.ts-b.ts).forEach(m=>{
+    const p = CATALOGUE.find(x=>x.o===m.o);
+    rows.push([m.date, m.periode, m.type, m.o, p?p.n:'', p?p.f:'', p?p.r:'', m.qte, p?p.c:0, p?p.c*m.qte:0, m.motif||'']);
+  });
+  const csv = rows.map(r=>r.map(v=>{
+    const s = String(v).replace(/"/g,'""');
+    return /[",;\n]/.test(s) ? `"${s}"` : s;
+  }).join(';')).join('\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'historique_mouvements_pdr.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function computeBilan(catalogue, movements, tonnage){
+  tonnage = tonnage || {};
+  let valeurStock=0;
+  catalogue.forEach(p=>{
+    let s = p.s;
+    movements.forEach(m=>{ if(m.o===p.o){ s += m.type==='entree'?m.qte:-m.qte; } });
+    valeurStock += Math.max(0,s)*p.c;
+  });
+  const perPeriod = PERIODS.map(p=>{
+    const moves = movements.filter(m=>m.periode===p);
+    const entrees = moves.filter(m=>m.type==='entree');
+    const sorties = moves.filter(m=>m.type==='sortie');
+    const qteEntree = entrees.reduce((s,m)=>s+m.qte,0);
+    const qteSortie = sorties.reduce((s,m)=>s+m.qte,0);
+    const coutEntree = entrees.reduce((s,m)=>{ const pc=catalogue.find(x=>x.o===m.o); return s+(pc?pc.c*m.qte:0); },0);
+    const coutSortie = sorties.reduce((s,m)=>{ const pc=catalogue.find(x=>x.o===m.o); return s+(pc?pc.c*m.qte:0); },0);
+    const coutParPiece = qteSortie>0 ? coutSortie/qteSortie : 0;
+    const tonnes = tonnage[p] || 0;
+    const coutParTonne = tonnes>0 ? coutSortie/tonnes : 0;
+    return {p, nbMouv:moves.length, qteEntree, qteSortie, coutEntree, coutSortie, coutParPiece, tonnes, coutParTonne};
+  });
+  const totalCoutSortie = perPeriod.reduce((s,r)=>s+r.coutSortie,0);
+  const totalCoutEntree = perPeriod.reduce((s,r)=>s+r.coutEntree,0);
+  const totalQteSortie = perPeriod.reduce((s,r)=>s+r.qteSortie,0);
+  const totalQteEntree = perPeriod.reduce((s,r)=>s+r.qteEntree,0);
+  const totalNbMouv = perPeriod.reduce((s,r)=>s+r.nbMouv,0);
+  const totalTonnes = perPeriod.reduce((s,r)=>s+r.tonnes,0);
+  const coutMoyenAnnuel = totalQteSortie>0 ? totalCoutSortie/totalQteSortie : 0;
+  const coutParTonneAnnuel = totalTonnes>0 ? totalCoutSortie/totalTonnes : 0;
+  return {valeurStock, perPeriod, totalCoutSortie, totalCoutEntree, totalQteSortie, totalQteEntree, totalNbMouv, totalTonnes, coutMoyenAnnuel, coutParTonneAnnuel};
+}
+
+function bilanKpiHTML(b){
+  return `
+    <div class="kpi k-accent">
+      <p class="kpi-label">${t('kpiValeurStockNow')}</p>
+      <p class="kpi-value">${fmtMoney(b.valeurStock)}</p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">${t('kpiCoutTotalSorties')}</p>
+      <p class="kpi-value">${fmtMoney(b.totalCoutSortie)}</p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">${t('kpiCoutTotalEntrees')}</p>
+      <p class="kpi-value">${fmtMoney(b.totalCoutEntree)}</p>
+    </div>
+    <div class="kpi k-ok">
+      <p class="kpi-label">${t('kpiPiecesSortiesAn')}</p>
+      <p class="kpi-value">${fmt(b.totalQteSortie)}<span class="unit">pcs</span></p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">${t('kpiCoutMoyenPiece')}</p>
+      <p class="kpi-value">${fmtMoney(b.coutMoyenAnnuel)}</p>
+    </div>
+    <div class="kpi">
+      <p class="kpi-label">${t('kpiTonnageAnnuel')}</p>
+      <p class="kpi-value">${fmt(b.totalTonnes)}<span class="unit">T</span></p>
+    </div>
+    <div class="kpi k-warn">
+      <p class="kpi-label">${t('kpiCoutTonneAnnuel')}</p>
+      <p class="kpi-value">${b.totalTonnes>0?fmtMoney(b.coutParTonneAnnuel):'—'}</p>
+    </div>
+  `;
+}
+function bilanTableHTML(b){
+  return `<table><thead><tr>
+    <th>${t('thPeriode')}</th><th class="num">${t('thMouvements')}</th><th class="num">${t('thEntreesPcs')}</th><th class="num">${t('thSortiesPcs')}</th>
+    <th class="num">${t('thCoutEntrees')}</th><th class="num">${t('thCoutSorties')}</th><th class="num">${t('thCoutParPieceSortie')}</th>
+    <th class="num">${t('thTonnage')}</th><th class="num">${t('thCoutParTonne')}</th>
+  </tr></thead><tbody>
+  ${b.perPeriod.map(r=>`<tr>
+    <td>${r.p}</td>
+    <td class="num">${r.nbMouv}</td>
+    <td class="num">${r.qteEntree}</td>
+    <td class="num">${r.qteSortie}</td>
+    <td class="num">${fmtMoney(r.coutEntree)}</td>
+    <td class="num">${fmtMoney(r.coutSortie)}</td>
+    <td class="num">${r.coutParPiece?fmtMoney(r.coutParPiece):'—'}</td>
+    <td class="num">${r.tonnes||'—'}</td>
+    <td class="num">${r.coutParTonne?fmtMoney(r.coutParTonne):'—'}</td>
+  </tr>`).join('')}
+  <tr style="font-weight:600; background:var(--surface-2);">
+    <td>${t('totalMoyenneAnnuelle')}</td>
+    <td class="num">${b.totalNbMouv}</td>
+    <td class="num">${b.totalQteEntree}</td>
+    <td class="num">${b.totalQteSortie}</td>
+    <td class="num">${fmtMoney(b.totalCoutEntree)}</td>
+    <td class="num">${fmtMoney(b.totalCoutSortie)}</td>
+    <td class="num">${b.coutMoyenAnnuel?fmtMoney(b.coutMoyenAnnuel):'—'}</td>
+    <td class="num">${b.totalTonnes||'—'}</td>
+    <td class="num">${b.coutParTonneAnnuel?fmtMoney(b.coutParTonneAnnuel):'—'}</td>
+  </tr>
+  </tbody></table>`;
+}
+function bilanChartsHTML(b, sortiesElId, tonneElId){
+  const maxSorties = Math.max(1,...b.perPeriod.map(r=>r.qteSortie));
+  const sortiesEl = document.getElementById(sortiesElId);
+  if(sortiesEl){
+    if(b.perPeriod.every(r=>r.qteSortie===0)){
+      sortiesEl.innerHTML = '<p class="empty">Aucune sortie enregistrée pour le moment.</p>';
+    } else {
+      sortiesEl.innerHTML = b.perPeriod.map(r=>`
+        <div class="bar-row">
+          <div class="bar-label">${r.p}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(r.qteSortie/maxSorties*100).toFixed(1)}%; background:var(--sortie);"></div></div>
+          <div class="bar-val">${r.qteSortie} pcs</div>
+        </div>`).join('');
+    }
+  }
+  const maxTonne = Math.max(1,...b.perPeriod.map(r=>r.coutParTonne));
+  const tonneEl = document.getElementById(tonneElId);
+  if(tonneEl){
+    if(b.perPeriod.every(r=>r.coutParTonne===0)){
+      tonneEl.innerHTML = '<p class="empty">'+t('emptyNoTonnage')+'</p>';
+    } else {
+      tonneEl.innerHTML = b.perPeriod.map(r=>`
+        <div class="bar-row">
+          <div class="bar-label">${r.p}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(r.coutParTonne/maxTonne*100).toFixed(1)}%; background:var(--warn);"></div></div>
+          <div class="bar-val">${r.coutParTonne?fmtMoney(r.coutParTonne):'—'}</div>
+        </div>`).join('');
+    }
+  }
+}
+function renderBilan(){
+  const b = computeBilan(CATALOGUE, MOUVEMENTS, TONNAGE);
+  document.getElementById('bilan-kpi-grid').innerHTML = bilanKpiHTML(b);
+  document.getElementById('bilan-table-wrap').innerHTML = bilanTableHTML(b);
+  bilanChartsHTML(b, 'bilan-sorties-chart', 'bilan-tonne-chart');
+}
+
+function paintOkTable(){
+  const rows = CATALOGUE.filter(p=>statutStock(p)==='ok')
+    .sort((a,b)=> a.f.localeCompare(b.f) || a.o.localeCompare(b.o,undefined,{numeric:true}));
+  document.getElementById('ok-count').textContent = rows.length + ' ' + t('countOk');
+  const wrap = document.getElementById('ok-table-wrap');
+  wrap.innerHTML = buildEditableStockTable(rows);
+  bindEditableStockTable(wrap, paintOkTable);
+}
+
+async function renderArchives(){
+  let idx = [];
+  try{ const r = await storageGet('archive_index', true); idx = JSON.parse(r.value); }catch(e){ idx = []; }
+  idx.sort((a,b)=>b-a);
+  const list = document.getElementById('archives-list');
+  if(idx.length===0){
+    list.innerHTML = '<p class="empty">'+t('noArchives')+'</p>';
+    document.getElementById('archive-detail-card').style.display='none';
+    return;
+  }
+  list.innerHTML = idx.map(y=>`<button class="btn secondary small archive-year-btn" data-year="${y}" style="margin:0 8px 8px 0;">${y}</button>`).join('');
+  list.querySelectorAll('.archive-year-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>showArchiveDetail(parseInt(btn.dataset.year)));
+  });
+}
+async function showArchiveDetail(year){
+  let data;
+  try{
+    const r = await storageGet('archive_'+year, true);
+    data = JSON.parse(r.value);
+  }catch(e){ alert(t('archiveLoadError')+' '+year); return; }
+  const b = computeBilan(data.catalogue, data.movements, data.tonnage||{});
+  document.getElementById('archive-detail-card').style.display='block';
+  document.getElementById('archive-detail-title').textContent = t('archiveDetailTitle') + ' ' + year;
+  document.getElementById('archive-detail-kpis').innerHTML = bilanKpiHTML(b);
+  document.getElementById('archive-detail-table').innerHTML = bilanTableHTML(b);
+}
+
+function refreshCurrentView(){
+  setView(state.view);
+}
+function openRatesModal(){
+  document.getElementById('rate-usd').value = RATES.USD;
+  document.getElementById('rate-eur').value = RATES.EUR;
+  document.getElementById('rates-modal-overlay').style.display='flex';
+}
+function closeRatesModal(){
+  document.getElementById('rates-modal-overlay').style.display='none';
+}
+async function saveRatesFromModal(){
+  const usd = Math.max(0.01, parseFloat(document.getElementById('rate-usd').value)||RATES.USD);
+  const eur = Math.max(0.01, parseFloat(document.getElementById('rate-eur').value)||RATES.EUR);
+  RATES = {USD:usd, EUR:eur};
+  await saveRates();
+  closeRatesModal();
+  refreshCurrentView();
+}
+
+function setView(v){
+  state.view = v;
+  renderNav();
+  if(v==='dashboard') renderDashboard();
+  else if(v==='stock') renderStock();
+  else if(v==='critique') paintCritiqueTable();
+  else if(v==='rupture') paintRuptureTable();
+  else if(v==='ok') paintOkTable();
+  else if(v==='mouvements') renderMovementsView();
+  else if(v==='historique'){ renderHistFilters(); paintHistTable(); }
+  else if(v==='bilan') renderBilan();
+  else if(v==='archives') renderArchives();
+}
+
+/* ---------- PDF export (impression / envoi) ---------- */
+async function buildPdfFromElement(elementId, title){
+  const el = document.getElementById(elementId);
+  const canvas = await html2canvas(el, {scale:2, backgroundColor:'#ffffff', useCORS:true});
+  const imgData = canvas.toDataURL('image/jpeg', 0.92);
+  const { jsPDF } = window.jspdf;
+  const pageW = 595.28, pageH = 841.89;
+  const margin = 32;
+  const usableW = pageW - margin*2;
+  const imgW = usableW;
+  const imgH = canvas.height * (imgW / canvas.width);
+  const doc = new jsPDF('p','pt','a4');
+
+  // Header with logo, title and client name — repeated identically on every page
+  const logoImg = document.getElementById('hdr-logo-img');
+  const logoSize = 34;
+  const textX = margin + logoSize + 10;
+  function drawHeader(){
+    try{
+      if(logoImg && logoImg.src && logoImg.src.startsWith('data:')){
+        doc.addImage(logoImg.src, 'JPEG', margin, margin-22, logoSize, logoSize);
+      }
+    }catch(e){ /* logo optional, ignore failures */ }
+    doc.setFontSize(13);
+    doc.setTextColor(0);
+    doc.text(title, textX, margin-8);
+    doc.setFontSize(9);
+    doc.setTextColor(120);
+    const dateLocale = state.lang==='en' ? 'en-GB' : 'fr-FR';
+    const genLabel = (state.lang==='en' ? 'Generated on ' : 'généré le ') + new Date().toLocaleDateString(dateLocale);
+    doc.text('HIPPO Consulting · ' + genLabel, textX, margin+6);
+    if(META.clientName){
+      doc.text(t('clientLabel') + ' : ' + META.clientName, textX, margin+18);
+    }
+    doc.setTextColor(0);
+  }
+  drawHeader();
+  let y = margin + 28;
+  const usableH = pageH - margin*2 - 28;
+  if(imgH <= usableH){
+    doc.addImage(imgData, 'JPEG', margin, y, imgW, imgH);
+  } else {
+    const ratio = canvas.width / imgW; // px per pt
+    const pageContentHeightPx = Math.max(1, Math.floor(usableH * ratio));
+    let sY = 0;
+    let first = true;
+    let pages = 0;
+    while(sY < canvas.height && pages < 40){
+      const sliceHeightPx = Math.min(pageContentHeightPx, canvas.height - sY);
+      if(sliceHeightPx <= 0) break;
+      if(!first){ doc.addPage(); y = margin + 28; drawHeader(); }
+      const sliceCanvas = document.createElement('canvas');
+      sliceCanvas.width = canvas.width;
+      sliceCanvas.height = sliceHeightPx;
+      const ctx = sliceCanvas.getContext('2d');
+      ctx.drawImage(canvas, 0, sY, canvas.width, sliceHeightPx, 0, 0, canvas.width, sliceHeightPx);
+      const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.92);
+      const sliceImgH = sliceHeightPx / ratio;
+      doc.addImage(sliceData, 'JPEG', margin, y, imgW, sliceImgH);
+      sY += sliceHeightPx;
+      first = false;
+      pages++;
+    }
+  }
+  return doc;
+}
+async function withPdfButton(btn, fn){
+  const original = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Génération…';
+  try{ await fn(); }
+  catch(e){
+    console.error(e);
+    alert(t('pdfError') + " " + (e && e.message ? e.message : 'erreur inconnue') + t('pdfErrorSuffix'));
+  }
+  finally{ btn.disabled=false; btn.textContent=original; }
+}
+function printPDF(btn, elementId, title){
+  withPdfButton(btn, async ()=>{
+    if(typeof html2canvas==='undefined' || !window.jspdf){
+      throw new Error(t('pdfLibsMissing'));
+    }
+    const doc = await buildPdfFromElement(elementId, title);
+    const blobUrl = doc.output('bloburl');
+    // Print via a hidden iframe instead of window.open(): this has no
+    // dependency on popup-blocker permissions, which is what silently
+    // prevented printing in real browsers (the async PDF generation makes
+    // any window.open() called afterwards count as a non-user-triggered popup).
+    let iframe = document.getElementById('pdf-print-frame');
+    if(iframe) iframe.remove();
+    iframe = document.createElement('iframe');
+    iframe.id = 'pdf-print-frame';
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0;';
+    document.body.appendChild(iframe);
+    await new Promise((resolve)=>{
+      let done=false;
+      iframe.onload = ()=>{ if(!done){ done=true; resolve(); } };
+      iframe.src = blobUrl;
+      setTimeout(()=>{ if(!done){ done=true; resolve(); } }, 2500);
+    });
+    try{
+      iframe.contentWindow.focus();
+      iframe.contentWindow.print();
+    }catch(e){
+      // Last-resort fallback: open the PDF in a normal tab so the user can print from there.
+      window.open(blobUrl, '_blank');
+    }
+  });
+}
+function sendPDF(btn, elementId, title, filenameBase){
+  withPdfButton(btn, async ()=>{
+    if(typeof html2canvas==='undefined' || !window.jspdf){
+      throw new Error(t('pdfLibsMissing'));
+    }
+    const doc = await buildPdfFromElement(elementId, title);
+    const blob = doc.output('blob');
+    const file = new File([blob], filenameBase+'.pdf', {type:'application/pdf'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title});
+    } else {
+      doc.save(filenameBase+'.pdf');
+      const subject = encodeURIComponent(title);
+      const body = encodeURIComponent('Le PDF "'+title+'" a été téléchargé sur votre appareil. Merci de le joindre manuellement à cet e-mail.');
+      // location.href (not window.open) so mailto isn't blocked as a popup
+      window.location.href = 'mailto:?subject='+subject+'&body='+body;
+    }
+  });
+}
+function bindPdfButtons(printBtnId, sendBtnId, elementId, titleFn, filenameFn){
+  const pb = document.getElementById(printBtnId);
+  const sb = document.getElementById(sendBtnId);
+  if(pb) pb.addEventListener('click', ()=>printPDF(pb, elementId, titleFn()));
+  if(sb) sb.addEventListener('click', ()=>sendPDF(sb, elementId, titleFn(), filenameFn()));
+}
+
+async function init(){
+  await loadData();
+  await archiveElapsedYearIfNeeded();
+  state.periodDash = currentDefaultPeriod();
+  state.periodMov = currentDefaultPeriod();
+  state.lang = META.lang || 'fr';
+  state.currency = META.currency || 'FCFA';
+  document.getElementById('lang-select').value = state.lang;
+  document.getElementById('currency-select').value = state.currency;
+  document.getElementById('client-name').value = META.clientName || '';
+  applyStaticTranslations();
+
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    b.addEventListener('click', ()=>setView(b.dataset.view));
+  });
+
+  document.getElementById('stock-search').addEventListener('input', (e)=>{ stockFilterState.search=e.target.value; paintStockTable(); });
+  document.getElementById('stock-famille-filter').addEventListener('change', (e)=>{ stockFilterState.famille=e.target.value; paintStockTable(); });
+  document.getElementById('stock-statut-filter').addEventListener('change', (e)=>{ stockFilterState.statut=e.target.value; paintStockTable(); });
+  document.getElementById('btn-add-piece').addEventListener('click', openAddPieceModal);
+  document.getElementById('np-cancel').addEventListener('click', closeAddPieceModal);
+  document.getElementById('np-save').addEventListener('click', saveNewPiece);
+  document.getElementById('modal-overlay').addEventListener('click', (e)=>{
+    if(e.target.id==='modal-overlay') closeAddPieceModal();
+  });
+
+  document.getElementById('btn-manage-familles').addEventListener('click', openFamillesModal);
+  document.getElementById('familles-close').addEventListener('click', closeFamillesModal);
+  document.getElementById('add-famille-btn').addEventListener('click', addFamille);
+  document.getElementById('familles-modal-overlay').addEventListener('click', (e)=>{
+    if(e.target.id==='familles-modal-overlay') closeFamillesModal();
+  });
+
+  document.getElementById('currency-select').addEventListener('change', (e)=>{
+    state.currency = e.target.value;
+    META.currency = state.currency;
+    saveMeta();
+    refreshCurrentView();
+  });
+  document.getElementById('btn-edit-rates').addEventListener('click', openRatesModal);
+  document.getElementById('rates-cancel').addEventListener('click', closeRatesModal);
+  document.getElementById('rates-save').addEventListener('click', saveRatesFromModal);
+  document.getElementById('rates-modal-overlay').addEventListener('click', (e)=>{
+    if(e.target.id==='rates-modal-overlay') closeRatesModal();
+  });
+
+  document.getElementById('lang-select').addEventListener('change', (e)=>{
+    state.lang = e.target.value;
+    META.lang = state.lang;
+    saveMeta();
+    applyStaticTranslations();
+    refreshCurrentView();
+  });
+
+  document.getElementById('client-name').addEventListener('change', (e)=>{
+    META.clientName = e.target.value.trim();
+    saveMeta();
+  });
+
+  document.getElementById('mv-tonnage').addEventListener('change', saveTonnageForCurrentPeriod);
+
+  setupAutocomplete();
+  document.getElementById('btn-entree').addEventListener('click', ()=>recordMovement('entree'));
+  document.getElementById('btn-sortie').addEventListener('click', ()=>recordMovement('sortie'));
+
+  document.getElementById('hist-periode-filter').addEventListener('change', (e)=>{ histFilterState.periode=e.target.value; paintHistTable(); });
+  document.getElementById('hist-famille-filter').addEventListener('change', (e)=>{ histFilterState.famille=e.target.value; paintHistTable(); });
+  document.getElementById('hist-type-filter').addEventListener('change', (e)=>{ histFilterState.type=e.target.value; paintHistTable(); });
+  document.getElementById('hist-search').addEventListener('input', (e)=>{ histFilterState.search=e.target.value; paintHistTable(); });
+  document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+
+  bindPdfButtons('btn-print-dashboard','btn-send-dashboard','dashboard-export-area',
+    ()=>t('navDashboard')+' — '+state.periodDash+' '+META.activeYear, ()=>'tableau_de_bord_'+state.periodDash.toLowerCase());
+  bindPdfButtons('btn-print-bilan','btn-send-bilan','bilan-export-area',
+    ()=>t('navBilan')+' '+META.activeYear, ()=>'bilan_annuel_'+META.activeYear);
+  bindPdfButtons('btn-print-critique','btn-send-critique','critique-export-area',
+    ()=>t('critiqueTitle'), ()=>'stock_critique');
+  bindPdfButtons('btn-print-rupture','btn-send-rupture','rupture-export-area',
+    ()=>t('ruptureTitle'), ()=>'stock_epuise');
+  bindPdfButtons('btn-print-ok','btn-send-ok','ok-export-area',
+    ()=>t('okTitle'), ()=>'stock_ok');
+
+  setView('dashboard');
+}
+init();
+
+// Register the service worker for offline/installable use (PWA).
+// Silently skipped when running inside the Claude.ai artifact sandbox,
+// where service workers and relative file paths aren't applicable.
+if('serviceWorker' in navigator && location.protocol !== 'blob:' && !USE_CLAUDE_STORAGE){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{ /* offline install not available, app still works online */ });
+  });
+}
+
+</script>
+</body>
+</html>
